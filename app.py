@@ -155,6 +155,14 @@ TOOLS_CATALOG = {
         "syntax": "<url>",
         "example": "https://example.com/upload.php",
     },
+    "takeover": {
+        "name": "Subdomain Takeover Hunter",
+        "team": "red",
+        "script": "red/takeover_hunter.py",
+        "desc": "RFC 1035 wire-protocol DNS CNAME tracer, 25+ cloud takeover fingerprints & dangling NS/MX/SPF audit",
+        "syntax": "<domain> [--discover] [--deep-dns]",
+        "example": "example.com --discover --deep-dns",
+    },
 }
 
 # Aliases to guarantee web/CLI naming compatibility
@@ -175,6 +183,8 @@ TOOL_ALIASES = {
     "php2shell_auditor": "php2shell-audit",
     "php2shell_audit": "php2shell-audit",
     "php2shell-auditor": "php2shell-audit",
+    "takeover_hunter": "takeover",
+    "subdomain_takeover": "takeover",
     "ioc_extractor": "ioc",
     "pcap_hunter": "pcap",
     "log_analyzer": "ssh",
