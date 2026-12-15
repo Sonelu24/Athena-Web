@@ -163,6 +163,14 @@ TOOLS_CATALOG = {
         "syntax": "<domain> [--discover] [--deep-dns]",
         "example": "example.com --discover --deep-dns",
     },
+    "cloud-audit": {
+        "name": "Cloud Bucket Exposure Auditor",
+        "team": "red",
+        "script": "red/cloud_auditor.py",
+        "desc": "Multi-cloud read-only auditor for AWS S3, GCP Storage, Azure Blob & DigitalOcean Spaces XML listings",
+        "syntax": "<keyword> [-p s3,gcp,azure]",
+        "example": "example-corp -p s3,gcp,azure",
+    },
 }
 
 # Aliases to guarantee web/CLI naming compatibility
@@ -185,6 +193,9 @@ TOOL_ALIASES = {
     "php2shell-auditor": "php2shell-audit",
     "takeover_hunter": "takeover",
     "subdomain_takeover": "takeover",
+    "cloud_audit": "cloud-audit",
+    "cloud_auditor": "cloud-audit",
+    "bucket_audit": "cloud-audit",
     "ioc_extractor": "ioc",
     "pcap_hunter": "pcap",
     "log_analyzer": "ssh",
