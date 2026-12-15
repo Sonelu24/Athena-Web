@@ -98,6 +98,14 @@ TOOLS_CATALOG = {
         "syntax": "<dir|logfile>",
         "example": "/var/www/html/uploads",
     },
+    "live-ir": {
+        "name": "Live IR Volatile Collector",
+        "team": "blue",
+        "script": "blue/live_ir.py",
+        "desc": "Capture live sockets, running processes, LOLBin/temp-path anomalies & persistence with SHA-256 custody",
+        "syntax": "[--quick|--no-persistence]",
+        "example": "--quick",
+    },
     # 🔴 Red Team (Offense)
     "map": {
         "name": "Website Crawler & Site Mapper",
@@ -196,6 +204,9 @@ TOOL_ALIASES = {
     "cloud_audit": "cloud-audit",
     "cloud_auditor": "cloud-audit",
     "bucket_audit": "cloud-audit",
+    "live_ir": "live-ir",
+    "liveir": "live-ir",
+    "ir_collector": "live-ir",
     "ioc_extractor": "ioc",
     "pcap_hunter": "pcap",
     "log_analyzer": "ssh",

@@ -184,6 +184,22 @@
           </div>
         </div>
 
+        <!-- Tool 8: Live Incident Response & Volatile Artifact Collector -->
+        <div class="tool-card">
+          <div class="tool-card-head">
+            <span class="tool-card-title">🚑 Live IR Volatile Collector</span>
+            <span class="tool-key-badge">live-ir</span>
+          </div>
+          <div class="tool-card-desc">
+            Capture live host volatile telemetry - active sockets, running processes, LOLBin/temp-path anomalies, Registry/cron persistence, and SHA-256 chain of custody.
+          </div>
+          <div class="tool-controls">
+            <input type="text" id="input-live-ir" class="tool-input" placeholder="--quick (or leave blank for full triage)" value="--quick">
+            <button class="btn-exec" onclick="runTool('live-ir', document.getElementById('input-live-ir').value)">▶ Collect Live IR</button>
+            <button class="btn-demo" onclick="runTool('live-ir', ['--demo'])">Demo</button>
+          </div>
+        </div>
+
       </div>
 
       <!-- Right Column: Sticky Live Output Terminal -->
