@@ -184,6 +184,41 @@
           </div>
         </div>
 
+        <!-- Tool 8: Live Incident Response & Volatile Artifact Collector -->
+        <div class="tool-card">
+          <div class="tool-card-head">
+            <span class="tool-card-title">🚑 Live IR Volatile Collector</span>
+            <span class="tool-key-badge">live-ir</span>
+          </div>
+          <div class="tool-card-desc">
+            Capture live host volatile telemetry - active sockets, running processes, LOLBin/temp-path anomalies, Registry/cron persistence, and SHA-256 chain of custody.
+          </div>
+          <div class="tool-controls">
+            <input type="text" id="input-live-ir" class="tool-input" placeholder="--quick (or leave blank for full triage)" value="--quick">
+            <button class="btn-exec" onclick="runTool('live-ir', document.getElementById('input-live-ir').value)">▶ Collect Live IR</button>
+            <button class="btn-demo" onclick="runTool('live-ir', ['--demo'])">Demo</button>
+          </div>
+        </div>
+
+        <!-- Tool 9: YARA-Style Web Shell & Malware Signature Engine -->
+        <div class="tool-card">
+          <div class="tool-card-head">
+            <span class="tool-card-title">🧬 YARA Signature Engine</span>
+            <span class="tool-key-badge">sig-scan</span>
+          </div>
+          <div class="tool-card-desc">
+            Pure-Python YARA .yar parser and 20 built-in SOC detection rules for polyglot web shells, reverse shells, ransomware shadow wipes, and LSASS dumpers.
+          </div>
+          <div class="tool-controls">
+            <input type="file" id="file-sig-scan" accept=".php,.jsp,.aspx,.ps1,.sh,.bat,.py,.js,.txt,.log,.exe,.dll,.elf,.bin" style="display: none;" onchange="uploadToolFile('sig-scan', this.files[0])">
+            <button type="button" class="btn-upload" onclick="document.getElementById('file-sig-scan').click()">📁 Upload File</button>
+            <input type="hidden" id="input-sig-scan" value="suspect.php">
+            <div id="status-sig-scan" class="file-status-pill">suspect.php (upload or demo)</div>
+            <button class="btn-exec" onclick="runTool('sig-scan', [document.getElementById('input-sig-scan').value])">▶ Scan Signatures</button>
+            <button class="btn-demo" onclick="runTool('sig-scan', ['--demo'])">Demo</button>
+          </div>
+        </div>
+
       </div>
 
       <!-- Right Column: Sticky Live Output Terminal -->
@@ -237,7 +272,7 @@
 
       <div class="footer-bottom">
         <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved. Distributed under the MIT License.</div>
-        <div>Athena Purple Team Suite v2.0 • Defensive Wing</div>
+        <div>Athena Purple Team Suite v2.1 • Defensive Wing</div>
       </div>
     </div>
   </footer>

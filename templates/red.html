@@ -166,6 +166,38 @@
           </div>
         </div>
 
+        <!-- Tool 8: Subdomain Takeover & Dangling DNS Hunter -->
+        <div class="tool-card">
+          <div class="tool-card-head">
+            <span class="tool-card-title">🎯 Subdomain Takeover Hunter</span>
+            <span class="tool-key-badge">takeover</span>
+          </div>
+          <div class="tool-card-desc">
+            Raw RFC 1035 wire-protocol DNS CNAME chain tracer, 25+ cloud takeover fingerprints (GitHub, S3, Azure, Heroku, Vercel), and dangling NS/MX/SPF auditor.
+          </div>
+          <div class="tool-controls">
+            <input type="text" id="input-takeover" class="tool-input" placeholder="example.com --discover --deep-dns" value="example.com --discover --deep-dns">
+            <button class="btn-exec" onclick="runTool('takeover', document.getElementById('input-takeover').value)">▶ Hunt Takeovers</button>
+            <button class="btn-demo" onclick="runTool('takeover', ['--demo'])">Demo</button>
+          </div>
+        </div>
+
+        <!-- Tool 9: Cloud Bucket & Public Storage Exposure Auditor -->
+        <div class="tool-card">
+          <div class="tool-card-head">
+            <span class="tool-card-title">☁️ Cloud Bucket Auditor</span>
+            <span class="tool-key-badge">cloud-audit</span>
+          </div>
+          <div class="tool-card-desc">
+            Multi-cloud read-only auditor for AWS S3, GCP Cloud Storage, Azure Blob, and DigitalOcean Spaces with XML listing parsing and sensitive artifact flagging.
+          </div>
+          <div class="tool-controls">
+            <input type="text" id="input-cloud-audit" class="tool-input" placeholder="example-corp -p s3,gcp,azure" value="example-corp -p s3,gcp,azure">
+            <button class="btn-exec" onclick="runTool('cloud-audit', document.getElementById('input-cloud-audit').value)">▶ Audit Buckets</button>
+            <button class="btn-demo" onclick="runTool('cloud-audit', ['--demo'])">Demo</button>
+          </div>
+        </div>
+
       </div>
 
       <!-- Right Column: Sticky Live Output Terminal -->
@@ -219,7 +251,7 @@
 
       <div class="footer-bottom">
         <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved. Distributed under the MIT License.</div>
-        <div>Athena Purple Team Suite v2.0 • Offensive Wing</div>
+        <div>Athena Purple Team Suite v2.1 • Offensive Wing</div>
       </div>
     </div>
   </footer>
