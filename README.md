@@ -7,7 +7,7 @@
      ██╔══██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║██╔══██║
      ██║  ██║   ██║   ██║  ██║███████╗██║ ╚████║██║  ██║
      ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
-              [ Athena Purple Team Suite v2.0 ]
+              [ Athena Purple Team Suite v2.1 ]
        -- Full-Stack Localhost SOC & Recon Platform --
 ```
 
@@ -20,7 +20,7 @@
 
 Featuring a mythological cyber aesthetic with **translucent Greek Meander watermarks**, Athena-Web provides real-time asynchronous tool execution, live streaming terminal outputs, drag-and-drop forensic artifact triage, and one-click incident report downloads - **powered 100% by the Python standard library with zero external pip dependencies**.
 
-> 💻 **Prefer the Command Line?** Check out [**Athena-CLI**](https://github.com/Sonelu24/Athena-CLI) - our companion terminal suite with an interactive TUI menu, 14 standalone subcommands, and native Kali Linux integration.
+> 💻 **Prefer the Command Line?** Check out [**Athena-CLI**](https://github.com/Sonelu24/Athena-CLI) - our companion terminal suite with an interactive TUI menu, 18 standalone subcommands, and native Kali Linux integration.
 
 ![Athena-Web Live Demo](docs/Athenapresentation.gif)
 
@@ -33,7 +33,7 @@ Athena-Web separates cybersecurity operations into three specialized views:
 ### 1. 🟣 The Hub (`/`)
 - **Atmosphere:** Deep obsidian & dark purple gradient.
 - **Greek Meander Motif:** Translucent purple Greek key watermark across the canvas.
-- **Mission Control:** Live status indicator, module metrics (14 tools active, 0 dependencies), and split portals to enter either wing.
+- **Mission Control:** Live status indicator, module metrics (18 tools active, 0 dependencies), and split portals to enter either wing.
 
 ![Athena Hub](docs/Athenapurple.png)
 
@@ -48,6 +48,8 @@ Athena-Web separates cybersecurity operations into three specialized views:
   - `jwt`: JWT security auditor (alg:none bypass & HMAC secret recovery).
   - `tls`: TLS certificate expiry, cipher suite, and intermediate CA inspector.
   - `php2shell-audit`: Web upload form exposure & extension bypass auditor.
+  - `takeover`: Raw RFC 1035 DNS CNAME tracer, 25+ cloud takeover fingerprints & dangling NS/MX/SPF auditor.
+  - `cloud-audit`: Multi-cloud read-only auditor for AWS S3, GCP Storage, Azure Blob & DigitalOcean Spaces XML listings.
 - **Live Console:** Monospace terminal with real-time job streaming, copy, and `.txt` report export.
 
 ![Athena Offensive Wing](docs/Athenared.png)
@@ -63,6 +65,8 @@ Athena-Web separates cybersecurity operations into three specialized views:
   - `malware`: Shannon entropy auditor & PE/ELF static binary triage.
   - `ioc`: Threat indicator extractor & URL defanger (`hxxp[://]`).
   - `php2shell-detect`: Webroot scanner & access log webshell hunter.
+  - `live-ir`: Cross-platform Windows/Linux live IR collector capturing active sockets, running processes, LOLBins & persistence with SHA-256 chain of custody.
+  - `sig-scan`: Pure-Python YARA `.yar` parser & 20 built-in SOC rules for polyglot web shells, reverse shells & ransomware.
 - **Direct Forensic Artifact Upload:** Upload buttons on each forensic tool card with multi-layer file extension validation (PCAP, EML, logs, baselines, binaries).
 
 ![Athena Defensive Wing](docs/athenablue.png)

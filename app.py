@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Athena-Web v2.0 - Localhost Full-Stack SOC & Recon Security Platform
+Athena-Web v2.1 - Localhost Full-Stack SOC & Recon Security Platform
 Runs locally on http://127.0.0.1:8080 with zero external dependencies (pure Python standard library).
 
 For education & authorized security testing only.
@@ -24,7 +24,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.0"
+VERSION = "2.1"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
@@ -105,6 +105,14 @@ TOOLS_CATALOG = {
         "desc": "Capture live sockets, running processes, LOLBin/temp-path anomalies & persistence with SHA-256 custody",
         "syntax": "[--quick|--no-persistence]",
         "example": "--quick",
+    },
+    "sig-scan": {
+        "name": "YARA-Style Signature Scanner",
+        "team": "blue",
+        "script": "blue/sig_scanner.py",
+        "desc": "Pure-Python YARA .yar parser & 20 built-in SOC rules for web shells, reverse shells & ransomware",
+        "syntax": "<file|dir> [-r custom.yar]",
+        "example": "/var/www/html --ext .php,.sh",
     },
     # 🔴 Red Team (Offense)
     "map": {
@@ -207,6 +215,9 @@ TOOL_ALIASES = {
     "live_ir": "live-ir",
     "liveir": "live-ir",
     "ir_collector": "live-ir",
+    "sig_scan": "sig-scan",
+    "sig_scanner": "sig-scan",
+    "yara": "sig-scan",
     "ioc_extractor": "ioc",
     "pcap_hunter": "pcap",
     "log_analyzer": "ssh",
@@ -227,6 +238,7 @@ TOOL_ALLOWED_EXTENSIONS = {
     "triage": {".exe", ".dll", ".sys", ".elf", ".bin", ".so", ".sh", ".ps1", ".bat", ".cmd", ".vbs", ".py", ".apk", ".msi", ".scr", ".com"},
     "ioc": {".txt", ".log", ".csv", ".json", ".eml", ".md"},
     "php2shell-detect": {".log", ".txt", ".php", ".phtml", ".php3", ".php4", ".php5", ".htaccess"},
+    "sig-scan": {".php", ".phtml", ".jsp", ".aspx", ".asp", ".ps1", ".sh", ".bat", ".cmd", ".py", ".js", ".html", ".txt", ".log", ".exe", ".dll", ".elf", ".bin", ".yar", ".yara"},
     # Red Team
     "cve": {".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"},
 }
@@ -608,13 +620,13 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
      ██╔══██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║██╔══██║
      ██║  ██║   ██║   ██║  ██║███████╗██║ ╚████║██║  ██║
      ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
-              [ Athena Purple Team Suite v2.0 ]
+              [ Athena Purple Team Suite v2.1 ]
              -- Offensive & Defensive Security --
 
 [*] Server Address : http://{host}:{port}/
 [*] Mode           : Localhost Air-Gapped (Zero Cloud Data Leaks)
 [*] Multi-Threading: Active (ThreadingHTTPServer)
-[*] Tools Loaded   : {len(TOOLS_CATALOG)} (7 Defensive + 7 Offensive)
+[*] Tools Loaded   : {len(TOOLS_CATALOG)} (9 Defensive + 9 Offensive)
 
 Press Ctrl+C to stop the server.
 """
