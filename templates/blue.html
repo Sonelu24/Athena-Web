@@ -4,434 +4,423 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Athena | Defensive</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261029k">
+  <link rel="stylesheet" href="/static/style.css?v=20261229e">
 </head>
 <body class="meander-canvas blue-wing">
 
-  <!-- 🏛️ Top Navigation Header -->
+  <!-- Compact 58px Navigation Bar -->
   <header class="site-header">
     <div class="container nav-wrap">
       <a href="/" class="brand-link">
-        <img src="/logos/athena%20blue.png" alt="Athena Logo" class="brand-logo-img">
-        <div>
-          <div class="brand-title">ATHENA</div>
-          <div class="brand-greek-sub" style="color: var(--blue-400);">DEFENSIVE WING</div>
-        </div>
+        <img src="/static/nav-blue.png?v=20261229d" alt="Athena Defensive Logo" decoding="sync" class="brand-logo-img">
+        <span class="brand-divider"></span>
+        <span class="brand-context-tag" style="color:var(--blue-400);">Defensive Workbench</span>
       </a>
 
       <div class="nav-pills">
-        <div class="status-pill" style="border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.1); color: var(--blue-400);">
-          <span class="status-dot" style="background: #38bdf8; box-shadow: 0 0 8px #38bdf8;"></span>
-          <span id="server-status-label">Localhost 127.0.0.1:8080</span>
+        <div class="status-pill tabular" style="border-color: var(--blue-border); background: var(--blue-soft); color: var(--blue-400);">
+          <span class="status-dot" style="background: var(--blue-500); box-shadow: 0 0 8px rgba(56,189,248,0.7);"></span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 9 Blue Modules</span>
         </div>
-        <a href="/" class="nav-link-btn btn-hub">🟣 The Hub</a>
-        <a href="/red" class="nav-link-btn btn-red">🔴 Offensive Wing</a>
+        <a href="/" class="nav-link-btn btn-hub">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>The Hub</span>
+        </a>
+        <a href="/red" class="nav-link-btn btn-red">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>Offensive Wing</span>
+        </a>
       </div>
     </div>
   </header>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon blue"></div>
 
-  <!-- 🔵 Main Console Content -->
+  <!-- Split-Pane SOC Workbench -->
   <main class="container">
-    <section class="hero-hub" style="padding: 2rem 0 1.5rem 0;">
-      <div class="hero-badge" style="color: var(--blue-400); background: rgba(56, 189, 248, 0.12); border-color: var(--blue-border);">
-        THE AEGIS SHIELD • FORENSIC INCIDENT RESPONSE & THREAT HUNTING
+    <div class="workbench-header-bar">
+      <div class="workbench-heading-left">
+        <div class="workbench-eyebrow">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>The Aegis &bull; Forensic Incident Response &amp; Threat Hunting</span>
+        </div>
+        <div class="workbench-summary">Upload local artifacts or select any defensive module from the rail to run air-gapped triage.</div>
       </div>
-      <img src="/logos/athena%20blue.png" alt="Athena Defensive Wing - The Aegis Shield" class="hero-logo-img">
-      <p class="hero-subtitle">
-        Triaging suspicious artifacts, detecting brute-force attempts in SSH logs, verifying file integrity baselines, dissecting phishing headers, inspecting raw PCAP captures, and defanging threat indicators.
-      </p>
-    </section>
-
-    <!-- 🎮 Two-Column Layout: Tools on Left, Sticky Terminal on Right -->
-    <div class="console-layout">
-
-      <!-- Left Column: 7 Blue Team Tool Cards -->
-      <div class="tools-stack">
-
-        <!-- Tool 1: SSH Auth Log Analyzer -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🔐 SSH Auth Log Analyzer</span>
-            <span class="tool-key-badge">ssh</span>
-          </div>
-          <div class="tool-card-desc">
-            Parse Linux `/var/log/auth.log` or syslog, detect password spraying, dictionary brute-force attacks, invalid user attempts, and attacker IP distribution.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-ssh" accept=".log,.txt,auth.log,syslog,secure" style="display: none;" onchange="uploadToolFile('ssh', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-ssh').click()">📁 Upload Log</button>
-            <input type="hidden" id="input-ssh" value="auth.log">
-            <div id="status-ssh" class="file-status-pill">auth.log (default sample)</div>
-            <button class="btn-exec" onclick="runTool('ssh', [document.getElementById('input-ssh').value])">▶ Analyze Log</button>
-            <button class="btn-demo" onclick="runTool('ssh', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 2: File Integrity Monitor (FIM) -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🛡️ File Integrity Monitor (FIM)</span>
-            <span class="tool-key-badge">fim</span>
-          </div>
-          <div class="tool-card-desc">
-            Establish SHA-256 baseline snapshots across critical system directories and verify changes to detect unauthorized tampering or backdoors.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-fim" accept=".json,.txt,.db,.baseline,.hash" style="display: none;" onchange="uploadToolFile('fim', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-fim').click()">📁 Upload Baseline</button>
-            <input type="text" id="input-fim" class="tool-input" placeholder="verify or target folder" value="verify">
-            <div id="status-fim" class="file-status-pill" style="display: none;"></div>
-            <button class="btn-exec" onclick="runTool('fim', [document.getElementById('input-fim').value])">▶ Run Check</button>
-            <button class="btn-demo" onclick="runTool('fim', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 3: Phishing Email Analyzer -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">📧 Phishing Email Analyzer</span>
-            <span class="tool-key-badge">phishing</span>
-          </div>
-          <div class="tool-card-desc">
-            Dissect `.eml` / RFC 822 email files, verify SPF/DKIM/DMARC authentication hops, score urgency keywords, and flag lookalike sender domains.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-phishing" accept=".eml,.msg,.mbox,.txt" style="display: none;" onchange="uploadToolFile('phishing', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-phishing').click()">📁 Upload EML</button>
-            <input type="hidden" id="input-phishing" value="sample_phish.eml">
-            <div id="status-phishing" class="file-status-pill">sample_phish.eml (default sample)</div>
-            <button class="btn-exec" onclick="runTool('phishing', [document.getElementById('input-phishing').value])">▶ Analyze EML</button>
-            <button class="btn-demo" onclick="runTool('phishing', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 4: PCAP Threat Hunter -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🦈 PCAP Threat Hunter</span>
-            <span class="tool-key-badge">pcap</span>
-          </div>
-          <div class="tool-card-desc">
-            Pure-Python PCAP binary stream parser (zero Scapy/Wireshark required): inspect TCP/UDP packets, extract DNS queries, and detect C2 beaconing.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-pcap" accept=".pcap,.pcapng,.cap" style="display: none;" onchange="uploadToolFile('pcap', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-pcap').click()">📁 Upload PCAP</button>
-            <input type="hidden" id="input-pcap" value="capture.pcap">
-            <div id="status-pcap" class="file-status-pill">capture.pcap (default sample)</div>
-            <button class="btn-exec" onclick="runTool('pcap', [document.getElementById('input-pcap').value])">▶ Hunt PCAP</button>
-            <button class="btn-demo" onclick="runTool('pcap', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 5: Malware Binary Triage -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🔬 Malware Binary Triage</span>
-            <span class="tool-key-badge">malware</span>
-          </div>
-          <div class="tool-card-desc">
-            Static forensic examination: compute Shannon entropy to detect packed/encrypted payloads, extract suspicious ASCII/Unicode strings, and inspect PE headers.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-malware" accept=".exe,.dll,.sys,.elf,.bin,.so,.sh,.ps1,.bat,.cmd,.vbs,.py" style="display: none;" onchange="uploadToolFile('malware', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-malware').click()">📁 Upload Binary</button>
-            <input type="hidden" id="input-malware" value="sample.exe">
-            <div id="status-malware" class="file-status-pill">sample.exe (default sample)</div>
-            <button class="btn-exec" onclick="runTool('malware', [document.getElementById('input-malware').value])">▶ Triage Binary</button>
-            <button class="btn-demo" onclick="runTool('malware', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 6: IOC Threat Extractor & Defanger -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🎯 IOC Extractor & Defanger</span>
-            <span class="tool-key-badge">ioc</span>
-          </div>
-          <div class="tool-card-desc">
-            Extract IPv4/IPv6 addresses, domains, URLs, CVE numbers, and MD5/SHA256 hashes from incident tickets or files, and defang them for safe documentation.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-ioc" accept=".txt,.log,.csv,.json,.eml,.md" style="display: none;" onchange="uploadToolFile('ioc', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-ioc').click()">📁 Upload File</button>
-            <input type="text" id="input-ioc" class="tool-input" placeholder="incident text or uploaded file" value="Found C2 at hxxp://evil-domain.com/beacon and IP 198.51.100.23 with sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
-            <div id="status-ioc" class="file-status-pill" style="display: none;"></div>
-            <button class="btn-exec" onclick="runTool('ioc', [document.getElementById('input-ioc').value])">▶ Extract IOCs</button>
-            <button class="btn-demo" onclick="runTool('ioc', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 7: PHP2Shell Webroot Detector -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🕵️ PHP2Shell Webshell Detector</span>
-            <span class="tool-key-badge">php2shell-detect</span>
-          </div>
-          <div class="tool-card-desc">
-            Recursively inspect web directory structures and web server access logs for webshell signatures (c99, r57, b374k, system, passthru, eval base64).
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-php2shell-detect" accept=".log,.txt,.php,.phtml,.php3,.php4,.php5,.htaccess" style="display: none;" onchange="uploadToolFile('php2shell-detect', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-php2shell-detect').click()">📁 Upload Log</button>
-            <input type="hidden" id="input-php2shell-detect" value="access.log">
-            <div id="status-php2shell-detect" class="file-status-pill">access.log (default sample)</div>
-            <button class="btn-exec" onclick="runTool('php2shell-detect', [document.getElementById('input-php2shell-detect').value])">▶ Detect Shells</button>
-            <button class="btn-demo" onclick="runTool('php2shell-detect', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 8: Live Incident Response & Volatile Artifact Collector -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🚑 Live IR Volatile Collector</span>
-            <span class="tool-key-badge">live-ir</span>
-          </div>
-          <div class="tool-card-desc">
-            Capture live host volatile telemetry - active sockets, running processes, LOLBin/temp-path anomalies, Registry/cron persistence, and SHA-256 chain of custody.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-live-ir" class="tool-input" placeholder="--quick (or leave blank for full triage)" value="--quick">
-            <button class="btn-exec" onclick="runTool('live-ir', document.getElementById('input-live-ir').value)">▶ Collect Live IR</button>
-            <button class="btn-demo" onclick="runTool('live-ir', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 9: YARA-Style Web Shell & Malware Signature Engine -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🧬 YARA Signature Engine</span>
-            <span class="tool-key-badge">sig-scan</span>
-          </div>
-          <div class="tool-card-desc">
-            Pure-Python YARA .yar parser and 20 built-in SOC detection rules for polyglot web shells, reverse shells, ransomware shadow wipes, and LSASS dumpers.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-sig-scan" accept=".php,.jsp,.aspx,.ps1,.sh,.bat,.py,.js,.txt,.log,.exe,.dll,.elf,.bin" style="display: none;" onchange="uploadToolFile('sig-scan', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-sig-scan').click()">📁 Upload File</button>
-            <input type="hidden" id="input-sig-scan" value="suspect.php">
-            <div id="status-sig-scan" class="file-status-pill">suspect.php (upload or demo)</div>
-            <button class="btn-exec" onclick="runTool('sig-scan', [document.getElementById('input-sig-scan').value])">▶ Scan Signatures</button>
-            <button class="btn-demo" onclick="runTool('sig-scan', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
+      <div class="workbench-view-actions">
+        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 9 Modules</button>
       </div>
+    </div>
 
-      <!-- Right Column: Sticky Live Output Terminal -->
-      <div class="terminal-panel">
-        <div class="terminal-header">
-          <div class="terminal-header-left">
-            <div class="terminal-dots">
-              <span class="terminal-dot close"></span>
-              <span class="terminal-dot min"></span>
-              <span class="terminal-dot max"></span>
+    <div class="workbench-grid">
+
+      <!-- Left Rail: 9 Defensive Modules -->
+      <aside class="tool-rail">
+        <input type="text" class="tool-rail-search" placeholder="Filter Blue modules..." oninput="filterWorkbenchTools(this.value)">
+        <div class="tool-rail-list">
+          <button type="button" class="tool-rail-item is-active" data-tool="ssh" onclick="selectWorkbenchTool('ssh')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="rail-item-name">SSH Auth Log Analyzer</span>
+            </span>
+            <span class="rail-item-key">ssh</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="fim" onclick="selectWorkbenchTool('fim')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              <span class="rail-item-name">File Integrity Monitor</span>
+            </span>
+            <span class="rail-item-key">fim</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="phishing" onclick="selectWorkbenchTool('phishing')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <span class="rail-item-name">Phishing Email Analyzer</span>
+            </span>
+            <span class="rail-item-key">phishing</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="pcap" onclick="selectWorkbenchTool('pcap')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span class="rail-item-name">PCAP Threat Hunter</span>
+            </span>
+            <span class="rail-item-key">pcap</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="malware" onclick="selectWorkbenchTool('malware')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+              <span class="rail-item-name">Malware Binary Triage</span>
+            </span>
+            <span class="rail-item-key">malware</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="ioc" onclick="selectWorkbenchTool('ioc')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span class="rail-item-name">IOC Threat Extractor</span>
+            </span>
+            <span class="rail-item-key">ioc</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="php2shell-detect" onclick="selectWorkbenchTool('php2shell-detect')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><circle cx="11" cy="14" r="3"/><line x1="16" y1="19" x2="13.5" y2="16.5"/></svg>
+              <span class="rail-item-name">PHP2Shell Webshell Hunter</span>
+            </span>
+            <span class="rail-item-key">detect</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="live-ir" onclick="selectWorkbenchTool('live-ir')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span class="rail-item-name">Live IR Volatile Collector</span>
+            </span>
+            <span class="rail-item-key">live-ir</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="sig-scan" onclick="selectWorkbenchTool('sig-scan')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+              <span class="rail-item-name">YARA Signature Engine</span>
+            </span>
+            <span class="rail-item-key">sig-scan</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Main Column: Active Module Inspector + Wide Streaming Terminal -->
+      <div class="workbench-main">
+
+        <div id="tools-stack" class="tools-stack focus-mode">
+
+          <div class="tool-card is-active" data-tool="ssh">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>SSH Auth Log Analyzer</span>
+              </span>
+              <span class="tool-key-badge">ssh</span>
             </div>
-            <span class="terminal-title">ATHENA BLUE CONSOLE // INCIDENT RESPONSE</span>
+            <div class="tool-card-desc">
+              Parse Linux `/var/log/auth.log` or syslog, detect password spraying, dictionary brute-force attacks, invalid user attempts, and attacker IP distribution.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-ssh" accept=".log,.txt,auth.log,syslog,secure" style="display: none;" onchange="uploadToolFile('ssh', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-ssh').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Log</span>
+              </button>
+              <input type="hidden" id="input-ssh" value="auth.log">
+              <div id="status-ssh" class="file-status-pill">auth.log (default sample)</div>
+              <button type="button" class="btn-exec" onclick="runTool('ssh', [document.getElementById('input-ssh').value])">Analyze Log</button>
+              <button type="button" class="btn-demo" onclick="runTool('ssh', ['--demo'])">Demo</button>
+            </div>
           </div>
-          <span id="job-status-badge" class="terminal-badge">IDLE</span>
+
+          <div class="tool-card" data-tool="fim">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                <span>File Integrity Monitor (FIM)</span>
+              </span>
+              <span class="tool-key-badge">fim</span>
+            </div>
+            <div class="tool-card-desc">
+              Establish SHA-256 baseline snapshots across critical system directories and verify changes to detect unauthorized tampering or backdoors.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-fim" accept=".json,.txt,.db,.baseline,.hash" style="display: none;" onchange="uploadToolFile('fim', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-fim').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Baseline</span>
+              </button>
+              <input type="text" id="input-fim" class="tool-input" placeholder="verify or target folder" value="verify">
+              <div id="status-fim" class="file-status-pill" style="display: none;"></div>
+              <button type="button" class="btn-exec" onclick="runTool('fim', [document.getElementById('input-fim').value])">Run Check</button>
+              <button type="button" class="btn-demo" onclick="runTool('fim', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="phishing">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Phishing Email Analyzer</span>
+              </span>
+              <span class="tool-key-badge">phishing</span>
+            </div>
+            <div class="tool-card-desc">
+              Dissect `.eml` / RFC 822 email files, verify SPF/DKIM/DMARC authentication hops, score urgency keywords, and flag lookalike sender domains.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-phishing" accept=".eml,.msg,.mbox,.txt" style="display: none;" onchange="uploadToolFile('phishing', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-phishing').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload EML</span>
+              </button>
+              <input type="hidden" id="input-phishing" value="sample_phish.eml">
+              <div id="status-phishing" class="file-status-pill">sample_phish.eml (default sample)</div>
+              <button type="button" class="btn-exec" onclick="runTool('phishing', [document.getElementById('input-phishing').value])">Analyze EML</button>
+              <button type="button" class="btn-demo" onclick="runTool('phishing', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="pcap">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>PCAP Threat Hunter</span>
+              </span>
+              <span class="tool-key-badge">pcap</span>
+            </div>
+            <div class="tool-card-desc">
+              Pure-Python PCAP binary stream parser (zero Scapy/Wireshark required): inspect TCP/UDP packets, extract DNS queries, and detect C2 beaconing.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-pcap" accept=".pcap,.pcapng,.cap" style="display: none;" onchange="uploadToolFile('pcap', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-pcap').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload PCAP</span>
+              </button>
+              <input type="hidden" id="input-pcap" value="capture.pcap">
+              <div id="status-pcap" class="file-status-pill">capture.pcap (default sample)</div>
+              <button type="button" class="btn-exec" onclick="runTool('pcap', [document.getElementById('input-pcap').value])">Hunt PCAP</button>
+              <button type="button" class="btn-demo" onclick="runTool('pcap', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="malware">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                <span>Malware Binary Triage</span>
+              </span>
+              <span class="tool-key-badge">malware</span>
+            </div>
+            <div class="tool-card-desc">
+              Static forensic examination: compute Shannon entropy to detect packed/encrypted payloads, extract suspicious ASCII/Unicode strings, and inspect PE headers.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-malware" accept=".exe,.dll,.sys,.elf,.bin,.so,.sh,.ps1,.bat,.cmd,.vbs,.py" style="display: none;" onchange="uploadToolFile('malware', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-malware').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Binary</span>
+              </button>
+              <input type="hidden" id="input-malware" value="sample.exe">
+              <div id="status-malware" class="file-status-pill">sample.exe (default sample)</div>
+              <button type="button" class="btn-exec" onclick="runTool('malware', [document.getElementById('input-malware').value])">Triage Binary</button>
+              <button type="button" class="btn-demo" onclick="runTool('malware', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="ioc">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>IOC Extractor &amp; Defanger</span>
+              </span>
+              <span class="tool-key-badge">ioc</span>
+            </div>
+            <div class="tool-card-desc">
+              Extract IPv4/IPv6 addresses, domains, URLs, CVE numbers, and MD5/SHA256 hashes from incident tickets or files, and defang them for safe documentation.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-ioc" accept=".txt,.log,.csv,.json,.eml,.md" style="display: none;" onchange="uploadToolFile('ioc', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-ioc').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload File</span>
+              </button>
+              <input type="text" id="input-ioc" class="tool-input" placeholder="incident text or uploaded file" value="Found C2 at hxxp://evil-domain.com/beacon and IP 198.51.100.23 with sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+              <div id="status-ioc" class="file-status-pill" style="display: none;"></div>
+              <button type="button" class="btn-exec" onclick="runTool('ioc', [document.getElementById('input-ioc').value])">Extract IOCs</button>
+              <button type="button" class="btn-demo" onclick="runTool('ioc', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="php2shell-detect">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><circle cx="11" cy="14" r="3"/></svg>
+                <span>PHP2Shell Webshell Detector</span>
+              </span>
+              <span class="tool-key-badge">php2shell-detect</span>
+            </div>
+            <div class="tool-card-desc">
+              Recursively inspect web directory structures and web server access logs for webshell signatures (c99, r57, b374k, system, passthru, eval base64).
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-php2shell-detect" accept=".log,.txt,.php,.phtml,.php3,.php4,.php5,.htaccess" style="display: none;" onchange="uploadToolFile('php2shell-detect', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-php2shell-detect').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Log</span>
+              </button>
+              <input type="hidden" id="input-php2shell-detect" value="access.log">
+              <div id="status-php2shell-detect" class="file-status-pill">access.log (default sample)</div>
+              <button type="button" class="btn-exec" onclick="runTool('php2shell-detect', [document.getElementById('input-php2shell-detect').value])">Detect Shells</button>
+              <button type="button" class="btn-demo" onclick="runTool('php2shell-detect', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="live-ir">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span>Live IR Volatile Collector</span>
+              </span>
+              <span class="tool-key-badge">live-ir</span>
+            </div>
+            <div class="tool-card-desc">
+              Capture live host volatile telemetry - active sockets, running processes, LOLBin/temp-path anomalies, Registry/cron persistence, and SHA-256 chain of custody.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-live-ir" class="tool-input" placeholder="--quick (or leave blank for full triage)" value="--quick">
+              <button type="button" class="btn-exec" onclick="runTool('live-ir', document.getElementById('input-live-ir').value)">Collect Live IR</button>
+              <button type="button" class="btn-demo" onclick="runTool('live-ir', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="sig-scan">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                <span>YARA Signature Engine</span>
+              </span>
+              <span class="tool-key-badge">sig-scan</span>
+            </div>
+            <div class="tool-card-desc">
+              Pure-Python YARA .yar parser and 20 built-in SOC detection rules for polyglot web shells, reverse shells, ransomware shadow wipes, and LSASS dumpers.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-sig-scan" accept=".php,.jsp,.aspx,.ps1,.sh,.bat,.py,.js,.txt,.log,.exe,.dll,.elf,.bin" style="display: none;" onchange="uploadToolFile('sig-scan', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-sig-scan').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload File</span>
+              </button>
+              <input type="hidden" id="input-sig-scan" value="suspect.php">
+              <div id="status-sig-scan" class="file-status-pill">suspect.php (upload or demo)</div>
+              <button type="button" class="btn-exec" onclick="runTool('sig-scan', [document.getElementById('input-sig-scan').value])">Scan Signatures</button>
+              <button type="button" class="btn-demo" onclick="runTool('sig-scan', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
         </div>
 
-        <pre id="terminal-body" class="terminal-body">
-[*] Athena Defensive Wing Initialized.
+        <!-- Wide Real-Time Telemetry Terminal -->
+        <div class="terminal-panel">
+          <div class="terminal-header">
+            <div class="terminal-header-left">
+              <div class="terminal-dots">
+                <span class="terminal-dot close"></span>
+                <span class="terminal-dot min"></span>
+                <span class="terminal-dot max"></span>
+              </div>
+              <span class="terminal-title">ATHENA DEFENSIVE CONSOLE // INCIDENT RESPONSE</span>
+            </div>
+            <span id="job-status-badge" class="terminal-badge">IDLE</span>
+          </div>
+
+          <pre id="terminal-body" class="terminal-body">[*] Athena Defensive Workbench initialized.
 [*] Zero external dependencies • 100% Python Standard Library.
-[*] Upload an artifact directly to any tool card or click [Demo] to run an automated triage.
-        </pre>
+[*] Select a module in the left rail, upload a forensic artifact, or click [Demo].</pre>
 
-        <div class="terminal-footer">
-          <span id="job-id-label" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dark);">JOB: none</span>
-          <div style="display: flex; gap: 0.5rem;">
-            <button class="terminal-btn" onclick="copyTerminal()">📋 Copy</button>
-            <button class="terminal-btn" onclick="clearTerminal()">🧹 Clear</button>
-            <button class="terminal-btn" onclick="downloadReport()">💾 Download .txt</button>
+          <div class="terminal-footer">
+            <span id="job-id-label" class="tabular" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dark);">JOB: none</span>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+              <button id="btn-stop-job" type="button" class="terminal-btn btn-stop" onclick="stopActiveJob()" disabled>Stop</button>
+              <button id="btn-toggle-history" type="button" class="terminal-btn" onclick="toggleHistoryDrawer()">History</button>
+              <button type="button" class="terminal-btn" onclick="copyTerminal()">Copy</button>
+              <button type="button" class="terminal-btn" onclick="clearTerminal()">Clear</button>
+              <button type="button" class="terminal-btn" onclick="downloadReport()">Export .txt</button>
+            </div>
+          </div>
+
+          <div id="history-drawer" class="history-drawer" style="display: none;">
+            <div class="history-toolbar">
+              <input type="text" id="history-search-input" class="history-search" placeholder="Search Defensive scan history (tool, target, MITRE)...">
+              <button type="button" class="terminal-btn" onclick="refreshHistory()">Refresh</button>
+              <button type="button" class="terminal-btn btn-stop" onclick="clearWingHistory()">Clear Blue</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div id="diff-viewer" class="diff-box" style="display: none;"></div>
           </div>
         </div>
-      </div>
 
+      </div>
     </div>
   </main>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon blue"></div>
 
-  <!-- ⚖️ Legal & Ethical Footer -->
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-legal-box" style="border-color: var(--blue-border); background: rgba(6, 18, 38, 0.5);">
+      <div class="footer-legal-box" style="border-color: var(--blue-border);">
         <div class="footer-legal-title" style="color: var(--blue-400);">
-          <span>⚖️</span>
-          <span>LEGAL & ETHICAL DISCLAIMER - FORENSIC & INCIDENT RESPONSE COMPLIANCE</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Legal &amp; Ethical Disclaimer - Forensic &amp; Incident Response Compliance</span>
         </div>
         <p>
-          The Aegis Shield defensive modules are designed strictly for authorized incident response, internal telemetry auditing, malware forensics, and SOC operations. Handled forensic artifacts (logs, memory dumps, PCAPs) remain strictly contained inside your air-gapped localhost sandbox and are never forwarded across public networks.
+          The Aegis defensive modules are designed strictly for authorized incident response, internal telemetry auditing, malware forensics, and SOC operations. Handled forensic artifacts remain strictly contained inside your air-gapped localhost sandbox.
         </p>
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved. Distributed under the MIT License.</div>
-        <div>Athena Purple Team Suite v2.1 • Defensive Wing</div>
+        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu) &bull; Mocanu Security &amp; Dev. Distributed under the MIT License.</div>
+        <div>Athena Purple Team Suite v2.2 &bull; Defensive Workbench</div>
       </div>
     </div>
   </footer>
 
-  <!-- Asynchronous Execution & Terminal Poller JS -->
+  <script src="/static/console.js?v=20261229"></script>
   <script>
-    let activeJobId = null;
-    let pollInterval = null;
-
-    async function runTool(toolKey, args) {
-      const term = document.getElementById("terminal-body");
-      const badge = document.getElementById("job-status-badge");
-      const jobLabel = document.getElementById("job-id-label");
-
-      term.textContent = `[*] Launching ${toolKey} with args: ${JSON.stringify(args)}...\n[*] Contacting Athena localhost API (POST /api/run)...\n`;
-      badge.textContent = "RUNNING";
-      badge.className = "terminal-badge running";
-
-      if (pollInterval) clearInterval(pollInterval);
-
-      try {
-        const res = await fetch("/api/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tool: toolKey, args: args })
-        });
-        const data = await res.json();
-        if (data.error) {
-          term.textContent += `[!] Error: ${data.error}\n`;
-          badge.textContent = "FAILED";
-          badge.className = "terminal-badge failed";
-          return;
-        }
-
-        activeJobId = data.job_id;
-        jobLabel.textContent = `JOB: ${activeJobId.substring(0, 8)}`;
-
-        pollInterval = setInterval(async () => {
-          try {
-            const jRes = await fetch(`/api/job/${activeJobId}`);
-            if (!jRes.ok) return;
-            const job = await jRes.json();
-            term.textContent = job.output || "[*] Running...";
-            term.scrollTop = term.scrollHeight;
-
-            if (job.status === "completed") {
-              clearInterval(pollInterval);
-              badge.textContent = `COMPLETED (exit ${job.exit_code})`;
-              badge.className = job.exit_code === 0 ? "terminal-badge completed" : "terminal-badge failed";
-            } else if (job.status === "failed") {
-              clearInterval(pollInterval);
-              badge.textContent = "FAILED";
-              badge.className = "terminal-badge failed";
-            }
-          } catch (e) {
-            console.error("Poll error:", e);
-          }
-        }, 350);
-
-      } catch (err) {
-        term.textContent += `[!] Network/Execution failure: ${err.message}\n`;
-        badge.textContent = "FAILED";
-        badge.className = "terminal-badge failed";
+    initAthenaConsole({
+      team: "blue",
+      defaultTool: "ssh",
+      allowedExtensions: {
+        ssh: [".log", ".txt", "auth.log", "syslog", "secure"],
+        fim: [".json", ".txt", ".db", ".baseline", ".hash"],
+        phishing: [".eml", ".msg", ".mbox", ".txt"],
+        pcap: [".pcap", ".pcapng", ".cap"],
+        malware: [".exe", ".dll", ".sys", ".elf", ".bin", ".so", ".sh", ".ps1", ".bat", ".cmd", ".vbs", ".py", ".apk", ".msi", ".scr", ".com"],
+        ioc: [".txt", ".log", ".csv", ".json", ".eml", ".md"],
+        "php2shell-detect": [".log", ".txt", ".php", ".phtml", ".php3", ".php4", ".php5", ".htaccess"],
+        "sig-scan": [".php", ".phtml", ".jsp", ".aspx", ".asp", ".ps1", ".sh", ".bat", ".cmd", ".py", ".js", ".html", ".txt", ".log", ".exe", ".dll", ".elf", ".bin", ".yar", ".yara"]
       }
-    }
-
-    function clearTerminal() {
-      document.getElementById("terminal-body").textContent = "[*] Console cleared. Ready for next operation.\n";
-      const badge = document.getElementById("job-status-badge");
-      badge.textContent = "IDLE";
-      badge.className = "terminal-badge";
-      document.getElementById("job-id-label").textContent = "JOB: none";
-    }
-
-    function copyTerminal() {
-      const text = document.getElementById("terminal-body").textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        alert("Terminal log copied to clipboard!");
-      });
-    }
-
-    function downloadReport() {
-      const text = document.getElementById("terminal-body").textContent;
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `athena-defensive-report-${Date.now()}.txt`;
-      a.click();
-    }
-
-    const ALLOWED_EXTENSIONS = {
-      ssh: [".log", ".txt", "auth.log", "syslog", "secure"],
-      fim: [".json", ".txt", ".db", ".baseline", ".hash"],
-      phishing: [".eml", ".msg", ".mbox", ".txt"],
-      pcap: [".pcap", ".pcapng", ".cap"],
-      malware: [".exe", ".dll", ".sys", ".elf", ".bin", ".so", ".sh", ".ps1", ".bat", ".cmd", ".vbs", ".py", ".apk", ".msi", ".scr", ".com"],
-      ioc: [".txt", ".log", ".csv", ".json", ".eml", ".md"],
-      "php2shell-detect": [".log", ".txt", ".php", ".phtml", ".php3", ".php4", ".php5", ".htaccess"]
-    };
-
-    async function uploadToolFile(toolKey, file) {
-      if (!file) return;
-      const pill = document.getElementById(`status-${toolKey}`);
-      const hidden = document.getElementById(`input-${toolKey}`);
-      const fileInput = document.getElementById(`file-${toolKey}`);
-
-      const fileName = file.name.toLowerCase();
-      const allowed = ALLOWED_EXTENSIONS[toolKey] || [];
-      const isValid = allowed.some(ext => {
-        if (ext.startsWith(".")) return fileName.endsWith(ext);
-        return fileName === ext || fileName.endsWith("/" + ext) || fileName.endsWith("\\" + ext);
-      });
-
-      if (!isValid) {
-        if (pill) {
-          pill.style.display = "flex";
-          pill.className = "file-status-pill failed";
-          pill.textContent = `❌ Rejected: '${file.name}' invalid (allowed: ${allowed.join(", ")})`;
-        }
-        if (fileInput) fileInput.value = "";
-        return;
-      }
-
-      if (pill) {
-        pill.style.display = "flex";
-        pill.className = "file-status-pill uploading";
-        pill.textContent = `⏳ Uploading ${file.name}...`;
-      }
-
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("tool", toolKey);
-
-      try {
-        const res = await fetch("/api/upload", { method: "POST", body: fd });
-        const data = await res.json();
-        const serverPath = data.server_path || data.path;
-        if (res.ok && data.status === "success" && serverPath) {
-          if (hidden) hidden.value = serverPath;
-          if (pill) {
-            pill.className = "file-status-pill ready";
-            const kb = Math.round(data.size_bytes / 1024);
-            pill.textContent = `✓ ${file.name} (${kb} KB)`;
-          }
-        } else {
-          if (pill) {
-            pill.className = "file-status-pill failed";
-            pill.textContent = `❌ ${data.error || "Upload rejected"}`;
-          }
-          if (fileInput) fileInput.value = "";
-        }
-      } catch (err) {
-        if (pill) {
-          pill.className = "file-status-pill failed";
-          pill.textContent = `❌ Error: ${err.message}`;
-        }
-        if (fileInput) fileInput.value = "";
-      }
-    }
+    });
   </script>
 </body>
 </html>

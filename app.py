@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Athena-Web v2.1 - Localhost Full-Stack SOC & Recon Security Platform
+Athena-Web v2.2 - Localhost Full-Stack SOC & Recon Security Platform
 Runs locally on http://127.0.0.1:8080 with zero external dependencies (pure Python standard library).
 
 For education & authorized security testing only.
 """
 
 import argparse
+import difflib
 import email
 import io
 import json
@@ -24,7 +25,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.1"
+import audit_engine
+from storage import HistoryStore
+
+VERSION = "2.2"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
@@ -243,56 +247,216 @@ TOOL_ALLOWED_EXTENSIONS = {
     "cve": {".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"},
 }
 
-# In-memory asynchronous job manager
+# In-memory asynchronous job manager + persistent SQLite history store
 JOBS_LOCK = threading.Lock()
+JOBS_COND = threading.Condition(JOBS_LOCK)
 JOBS: dict[str, dict] = {}
+ACTIVE_PROCS: dict[str, subprocess.Popen] = {}
+AUDITS_LOCK = threading.Lock()
+AUDITS: dict[str, dict] = {}
+_STORE_LOCK = threading.Lock()
+_STORE: HistoryStore | None = None
+
+
+def get_store() -> HistoryStore:
+    """Lazily initializes and returns the singleton HistoryStore."""
+    global _STORE
+    if _STORE is None:
+        with _STORE_LOCK:
+            if _STORE is None:
+                _STORE = HistoryStore()
+    return _STORE
+
+
+def set_store(store: HistoryStore) -> None:
+    """Replaces the active HistoryStore instance (used for isolated testing)."""
+    global _STORE
+    with _STORE_LOCK:
+        if _STORE is not None and _STORE is not store:
+            _STORE.close()
+        _STORE = store
+
+
+def _kill_process_gracefully(proc: subprocess.Popen) -> None:
+    """Terminates a running subprocess and escalates to kill if needed."""
+    try:
+        if proc.poll() is not None:
+            return
+        proc.terminate()
+        try:
+            proc.wait(timeout=1.5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    except Exception:
+        pass
 
 
 def execute_job(job_id: str, tool_key: str, args: list[str]) -> None:
-    """Asynchronous background worker that executes a tool and captures streaming stdout."""
+    """Asynchronous background worker executing a tool via unbuffered Popen with SSE streaming."""
     script_rel = TOOLS_CATALOG[tool_key]["script"]
     script_path = TOOLS_DIR / script_rel
 
     with JOBS_LOCK:
+        if JOBS[job_id].get("cancel_requested"):
+            JOBS[job_id]["status"] = "cancelled"
+            JOBS[job_id]["finished_at"] = time.time()
+            JOBS_COND.notify_all()
+            get_store().finalize_job(dict(JOBS[job_id]))
+            return
         JOBS[job_id]["status"] = "running"
         JOBS[job_id]["started_at"] = time.time()
+        JOBS_COND.notify_all()
 
     env = dict(os.environ)
     env.setdefault("PYTHONIOENCODING", "utf-8")
+    env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("NO_COLOR", "1")  # Clean plain text for web rendering
 
-    cmd = [sys.executable, str(script_path), *args]
+    cmd = [sys.executable, "-u", str(script_path), *args]
+    output_lines: list[str] = []
+    proc: subprocess.Popen | None = None
+
     try:
         proc = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             bufsize=1,
             env=env,
         )
 
-        output_lines = []
-        if proc.stdout:
-            for line in iter(proc.stdout.readline, ""):
-                output_lines.append(line)
-                with JOBS_LOCK:
-                    JOBS[job_id]["output"] = "".join(output_lines)
+        with JOBS_LOCK:
+            ACTIVE_PROCS[job_id] = proc
+            cancel_now = bool(JOBS[job_id].get("cancel_requested"))
+        if cancel_now:
+            _kill_process_gracefully(proc)
+
+        try:
+            if proc.stdout:
+                for line in iter(proc.stdout.readline, ""):
+                    output_lines.append(line)
+                    with JOBS_LOCK:
+                        JOBS[job_id]["output"] = "".join(output_lines)
+                        JOBS_COND.notify_all()
+        finally:
+            if proc.stdout:
+                proc.stdout.close()
 
         proc.wait()
         exit_code = proc.returncode
 
         with JOBS_LOCK:
-            JOBS[job_id]["status"] = "completed"
+            ACTIVE_PROCS.pop(job_id, None)
+            if job_id not in JOBS:
+                JOBS_COND.notify_all()
+                return
+            was_cancelled = bool(JOBS[job_id].get("cancel_requested"))
+            if was_cancelled:
+                cancel_note = "\n[!] Job cancelled by operator.\n"
+                if not output_lines or not output_lines[-1].endswith(cancel_note.strip()):
+                    output_lines.append(cancel_note)
+                    JOBS[job_id]["output"] = "".join(output_lines)
+                JOBS[job_id]["status"] = "cancelled"
+            else:
+                JOBS[job_id]["status"] = "completed"
             JOBS[job_id]["exit_code"] = exit_code
             JOBS[job_id]["finished_at"] = time.time()
             JOBS[job_id]["duration"] = round(JOBS[job_id]["finished_at"] - JOBS[job_id]["started_at"], 2)
+            snapshot = dict(JOBS[job_id])
+
+        telemetry = get_store().finalize_job(snapshot)
+        with JOBS_LOCK:
+            if job_id in JOBS:
+                JOBS[job_id].update(telemetry)
+            JOBS_COND.notify_all()
 
     except Exception as exc:
+        snapshot = None
         with JOBS_LOCK:
-            JOBS[job_id]["status"] = "failed"
-            JOBS[job_id]["error"] = str(exc)
-            JOBS[job_id]["finished_at"] = time.time()
+            ACTIVE_PROCS.pop(job_id, None)
+            if job_id in JOBS:
+                JOBS[job_id]["status"] = "cancelled" if JOBS[job_id].get("cancel_requested") else "failed"
+                JOBS[job_id]["error"] = str(exc)
+                JOBS[job_id]["finished_at"] = time.time()
+                JOBS[job_id]["duration"] = round(
+                    JOBS[job_id]["finished_at"] - JOBS[job_id].get("started_at", JOBS[job_id]["finished_at"]),
+                    2,
+                )
+                snapshot = dict(JOBS[job_id])
+        if snapshot is not None:
+            get_store().finalize_job(snapshot)
+        with JOBS_LOCK:
+            JOBS_COND.notify_all()
+
+
+def execute_audit(audit_id: str, profile: str, target: str | None, demo: bool) -> None:
+    """Runs a chained multi-tool audit asynchronously and persists its Executive HTML Report."""
+
+    def _on_step(idx: int, total: int, tool_key: str, phase: str, step_res: dict | None) -> None:
+        with AUDITS_LOCK:
+            cur = AUDITS.get(audit_id)
+            if cur is None:
+                return
+            cur["current_step"] = idx
+            cur["total_steps"] = total
+            cur["current_tool"] = tool_key
+            if phase == "done" and step_res is not None:
+                cur["completed_steps"].append({
+                    "tool": step_res["tool"],
+                    "tool_name": step_res["tool_name"],
+                    "duration_sec": step_res["duration_sec"],
+                    "critical_count": step_res["critical_count"],
+                    "high_count": step_res["high_count"],
+                    "medium_count": step_res["medium_count"],
+                })
+                cur["critical_count"] += step_res["critical_count"]
+                cur["high_count"] += step_res["high_count"]
+                cur["medium_count"] += step_res["medium_count"]
+
+    def _cancel_check() -> bool:
+        with AUDITS_LOCK:
+            return bool(AUDITS.get(audit_id, {}).get("cancel_requested"))
+
+    try:
+        result = audit_engine.run_chained_audit(
+            profile,
+            target,
+            demo=demo,
+            tools_dir=TOOLS_DIR,
+            audit_id=audit_id,
+            on_step=_on_step,
+            cancel_check=_cancel_check,
+        )
+        get_store().insert_audit(result)
+
+        with AUDITS_LOCK:
+            cur = AUDITS.get(audit_id)
+            if cur is not None:
+                was_cancelled = bool(cur.get("cancel_requested"))
+                cur.update({
+                    "status": "cancelled" if was_cancelled else "completed",
+                    "score": result["score"],
+                    "grade": result["grade"],
+                    "verdict": result["verdict"],
+                    "critical_count": result["critical_count"],
+                    "high_count": result["high_count"],
+                    "medium_count": result["medium_count"],
+                    "mitre_tags": result["mitre_tags"],
+                    "tools": result["tools"],
+                    "duration_sec": result["duration_sec"],
+                    "timestamp_utc": result["timestamp_utc"],
+                    "html_report": result["html_report"],
+                    "report_url": f"/api/audit/{audit_id}/report",
+                })
+    except Exception as exc:
+        with AUDITS_LOCK:
+            cur = AUDITS.get(audit_id)
+            if cur is not None:
+                cur["status"] = "failed"
+                cur["error"] = str(exc)
 
 
 class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
@@ -310,6 +474,11 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         path = url.path.rstrip("/")
+
+        if path == "/favicon.ico":
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.end_headers()
+            return
 
         # 🟣 Route: Landing Portal (The Hub)
         if path == "" or path == "/index":
@@ -350,13 +519,17 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         # 🔌 REST API: System Status & Health
         if path == "/api/status":
+            stats = get_store().count_stats()
+            with JOBS_LOCK:
+                active_jobs = sum(1 for j in JOBS.values() if j.get("status") == "running")
             self.send_json(
                 {
                     "status": "online",
                     "suite": "Athena Purple Team Platform",
                     "version": VERSION,
-                    "active_jobs": sum(1 for j in JOBS.values() if j.get("status") == "running"),
-                    "total_jobs": len(JOBS),
+                    "active_jobs": active_jobs,
+                    "total_jobs": stats["total_jobs"],
+                    "total_audits": stats["total_audits"],
                     "tools_count": len(TOOLS_CATALOG),
                     "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
                 }
@@ -368,15 +541,279 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             self.send_json(TOOLS_CATALOG)
             return
 
-        # 🔌 REST API: Job Status Polling
-        if path.startswith("/api/job/"):
-            job_id = path.split("/api/job/", 1)[-1]
+        # 📜 REST API: Persistent Scan History & Diff
+        if path == "/api/history":
+            qs = parse_qs(url.query)
+            team = qs.get("team", [None])[0]
+            query = qs.get("q", [None])[0]
+            raw_limit = qs.get("limit", ["40"])[0]
+            limit = int(raw_limit) if str(raw_limit).isdigit() else 40
+            items = get_store().list_history(team=team, query=query, limit=limit)
+            self.send_json({"items": items, "count": len(items), "team": team or "all", "query": query or ""})
+            return
+
+        if path == "/api/history/diff":
+            qs = parse_qs(url.query)
+            id_a = (qs.get("a", [""])[0] or "").strip()
+            id_b = (qs.get("b", [""])[0] or "").strip()
+            if not id_a or not id_b:
+                self.send_json({"error": "Missing query parameters 'a' and 'b'"}, status=400)
+                return
+
             with JOBS_LOCK:
-                job = JOBS.get(job_id)
+                job_a = dict(JOBS[id_a]) if id_a in JOBS else None
+                job_b = dict(JOBS[id_b]) if id_b in JOBS else None
+            if job_a is None:
+                job_a = get_store().get_job(id_a)
+            if job_b is None:
+                job_b = get_store().get_job(id_b)
+
+            if not job_a or not job_b:
+                missing = id_a if not job_a else id_b
+                self.send_json({"error": f"History record not found: {missing}"}, status=404)
+                return
+
+            lines_a = (job_a.get("output") or "").splitlines()
+            lines_b = (job_b.get("output") or "").splitlines()
+            diff_lines = list(
+                difflib.unified_diff(
+                    lines_a,
+                    lines_b,
+                    fromfile=f"{job_a['tool']} ({job_a['id']})",
+                    tofile=f"{job_b['tool']} ({job_b['id']})",
+                    lineterm="",
+                )
+            )
+            added = sum(1 for ln in diff_lines if ln.startswith("+") and not ln.startswith("+++"))
+            removed = sum(1 for ln in diff_lines if ln.startswith("-") and not ln.startswith("---"))
+            self.send_json(
+                {
+                    "a": {"id": job_a["id"], "tool": job_a["tool"], "args": job_a["args"], "created_at": job_a["created_at"]},
+                    "b": {"id": job_b["id"], "tool": job_b["tool"], "args": job_b["args"], "created_at": job_b["created_at"]},
+                    "has_changes": len(diff_lines) > 0,
+                    "added_lines": added,
+                    "removed_lines": removed,
+                    "diff_lines": diff_lines,
+                    "diff_text": "\n".join(diff_lines) if diff_lines else "No differences between the two outputs.",
+                }
+            )
+            return
+
+        if path.startswith("/api/history/"):
+            job_id = path.removeprefix("/api/history/").strip("/")
+            with JOBS_LOCK:
+                job = dict(JOBS[job_id]) if job_id in JOBS else None
+            if job is None:
+                job = get_store().get_job(job_id)
             if not job:
-                self.send_error(HTTPStatus.NOT_FOUND, "Job not found")
+                self.send_json({"error": f"History record '{job_id}' not found"}, status=404)
                 return
             self.send_json(job)
+            return
+
+        # ⚡ REST API: Chained Audits & Executive Reports
+        if path == "/api/audits":
+            db_audits = get_store().list_audits(limit=20)
+            for a in db_audits:
+                a["status"] = "completed"
+                a["report_url"] = f"/api/audit/{a['id']}/report"
+            seen_ids = {a["id"] for a in db_audits}
+
+            running_audits: list[dict] = []
+            with AUDITS_LOCK:
+                for aid, a in AUDITS.items():
+                    if aid not in seen_ids:
+                        summary = {k: v for k, v in a.items() if k != "html_report"}
+                        summary["report_url"] = f"/api/audit/{aid}/report"
+                        running_audits.append(summary)
+            running_audits.sort(key=lambda x: x.get("created_at", 0), reverse=True)
+            self.send_json({"items": running_audits + db_audits})
+            return
+
+        if path.startswith("/api/audit/"):
+            rest = path.removeprefix("/api/audit/")
+            if rest.endswith("/report"):
+                audit_id = rest[: -len("/report")].strip("/")
+                with AUDITS_LOCK:
+                    audit_obj = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
+                if audit_obj is None or not audit_obj.get("html_report"):
+                    audit_obj = get_store().get_audit(audit_id)
+                if not audit_obj:
+                    self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
+                    return
+
+                qs = parse_qs(url.query)
+                fmt = (qs.get("format", ["html"])[0] or "html").lower()
+                download = qs.get("download", ["0"])[0] in ("1", "true", "yes")
+
+                if fmt == "json":
+                    payload = {k: v for k, v in audit_obj.items() if k != "html_report"}
+                    data = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
+                    ctype = "application/json; charset=utf-8"
+                    ext = "json"
+                elif fmt == "md":
+                    if "profile_title" not in audit_obj:
+                        audit_obj["profile_title"] = audit_engine.AUDIT_PROFILES.get(
+                            audit_obj.get("profile", "purple"), {}
+                        ).get("title", "Athena Security Audit")
+                    if "timestamp_utc" not in audit_obj:
+                        audit_obj["timestamp_utc"] = time.strftime(
+                            "%Y-%m-%d %H:%M:%S UTC", time.gmtime(audit_obj.get("created_at") or time.time())
+                        )
+                    if "verdict" not in audit_obj:
+                        _, _, audit_obj["verdict"] = audit_engine.compute_audit_score(
+                            audit_obj.get("critical_count", 0),
+                            audit_obj.get("high_count", 0),
+                            audit_obj.get("medium_count", 0),
+                        )
+                    data = audit_engine.render_markdown_report(audit_obj).encode("utf-8")
+                    ctype = "text/markdown; charset=utf-8"
+                    ext = "md"
+                else:
+                    html_doc = audit_obj.get("html_report") or audit_engine.render_html_report(audit_obj)
+                    data = html_doc.encode("utf-8")
+                    ctype = "text/html; charset=utf-8"
+                    ext = "html"
+
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                if download:
+                    self.send_header("Content-Disposition", f'attachment; filename="athena-audit-{audit_id}.{ext}"')
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            audit_id = rest.strip("/")
+            with AUDITS_LOCK:
+                live_audit = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
+            if live_audit is not None:
+                payload = {k: v for k, v in live_audit.items() if k != "html_report"}
+                payload["report_url"] = f"/api/audit/{audit_id}/report"
+                self.send_json(payload)
+                return
+
+            persisted_audit = get_store().get_audit(audit_id)
+            if not persisted_audit:
+                self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
+                return
+            payload = {k: v for k, v in persisted_audit.items() if k != "html_report"}
+            payload["status"] = "completed"
+            payload["report_url"] = f"/api/audit/{audit_id}/report"
+            self.send_json(payload)
+            return
+
+        # 🔌 REST API: Job Status Polling & Real-Time SSE Streaming
+        if path.startswith("/api/job/"):
+            rest = path.removeprefix("/api/job/")
+            if rest.endswith("/stream"):
+                job_id = rest[: -len("/stream")].strip("/")
+                self.handle_job_stream(job_id)
+                return
+
+            job_id = rest.strip("/")
+            with JOBS_LOCK:
+                job = dict(JOBS[job_id]) if job_id in JOBS else None
+            if job is None:
+                job = get_store().get_job(job_id)
+            if not job:
+                self.send_json({"error": "Job not found"}, status=404)
+                return
+            self.send_json(job)
+            return
+
+        # ⚡ REST API: Chained Audits & Executive Reports
+        if path == "/api/audits":
+            db_audits = get_store().list_audits(limit=20)
+            for a in db_audits:
+                a["status"] = "completed"
+                a["report_url"] = f"/api/audit/{a['id']}/report"
+            seen_ids = {a["id"] for a in db_audits}
+
+            running_audits: list[dict] = []
+            with AUDITS_LOCK:
+                for aid, a in AUDITS.items():
+                    if aid not in seen_ids:
+                        summary = {k: v for k, v in a.items() if k != "html_report"}
+                        summary["report_url"] = f"/api/audit/{aid}/report"
+                        running_audits.append(summary)
+            running_audits.sort(key=lambda x: x.get("created_at", 0), reverse=True)
+            self.send_json({"items": running_audits + db_audits})
+            return
+
+        if path.startswith("/api/audit/"):
+            rest = path.removeprefix("/api/audit/")
+            if rest.endswith("/report"):
+                audit_id = rest[: -len("/report")].strip("/")
+                with AUDITS_LOCK:
+                    audit_obj = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
+                if audit_obj is None or not audit_obj.get("html_report"):
+                    audit_obj = get_store().get_audit(audit_id)
+                if not audit_obj:
+                    self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
+                    return
+
+                qs = parse_qs(url.query)
+                fmt = (qs.get("format", ["html"])[0] or "html").lower()
+                download = qs.get("download", ["0"])[0] in ("1", "true", "yes")
+
+                if fmt == "json":
+                    payload = {k: v for k, v in audit_obj.items() if k != "html_report"}
+                    data = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
+                    ctype = "application/json; charset=utf-8"
+                    ext = "json"
+                elif fmt == "md":
+                    if "profile_title" not in audit_obj:
+                        audit_obj["profile_title"] = audit_engine.AUDIT_PROFILES.get(
+                            audit_obj.get("profile", "purple"), {}
+                        ).get("title", "Athena Security Audit")
+                    if "timestamp_utc" not in audit_obj:
+                        audit_obj["timestamp_utc"] = time.strftime(
+                            "%Y-%m-%d %H:%M:%S UTC", time.gmtime(audit_obj.get("created_at") or time.time())
+                        )
+                    if "verdict" not in audit_obj:
+                        _, _, audit_obj["verdict"] = audit_engine.compute_audit_score(
+                            audit_obj.get("critical_count", 0),
+                            audit_obj.get("high_count", 0),
+                            audit_obj.get("medium_count", 0),
+                        )
+                    data = audit_engine.render_markdown_report(audit_obj).encode("utf-8")
+                    ctype = "text/markdown; charset=utf-8"
+                    ext = "md"
+                else:
+                    html_doc = audit_obj.get("html_report") or audit_engine.render_html_report(audit_obj)
+                    data = html_doc.encode("utf-8")
+                    ctype = "text/html; charset=utf-8"
+                    ext = "html"
+
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                if download:
+                    self.send_header("Content-Disposition", f'attachment; filename="athena-audit-{audit_id}.{ext}"')
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            audit_id = rest.strip("/")
+            with AUDITS_LOCK:
+                live_audit = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
+            if live_audit is not None:
+                payload = {k: v for k, v in live_audit.items() if k != "html_report"}
+                payload["report_url"] = f"/api/audit/{audit_id}/report"
+                self.send_json(payload)
+                return
+
+            persisted_audit = get_store().get_audit(audit_id)
+            if not persisted_audit:
+                self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
+                return
+            payload = {k: v for k, v in persisted_audit.items() if k != "html_report"}
+            payload["status"] = "completed"
+            payload["report_url"] = f"/api/audit/{audit_id}/report"
+            self.send_json(payload)
             return
 
         # 📁 Static Files (CSS, JS, SVG)
@@ -438,24 +875,138 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
                 args = ["--demo"]
 
             job_id = uuid.uuid4().hex[:12]
+            created_ts = time.time()
+            job_record = {
+                "id": job_id,
+                "tool": tool_key,
+                "tool_name": TOOLS_CATALOG[tool_key]["name"],
+                "team": TOOLS_CATALOG[tool_key]["team"],
+                "args": args,
+                "status": "queued",
+                "output": "",
+                "exit_code": None,
+                "created_at": created_ts,
+            }
             with JOBS_LOCK:
-                JOBS[job_id] = {
-                    "id": job_id,
-                    "tool": tool_key,
-                    "tool_name": TOOLS_CATALOG[tool_key]["name"],
-                    "team": TOOLS_CATALOG[tool_key]["team"],
-                    "args": args,
-                    "status": "queued",
-                    "output": "",
-                    "exit_code": None,
-                    "created_at": time.time(),
-                }
+                JOBS[job_id] = dict(job_record)
+                JOBS_COND.notify_all()
+            get_store().insert_job(job_record)
 
             # Launch background worker
             thread = threading.Thread(target=execute_job, args=(job_id, tool_key, args), daemon=True)
             thread.start()
 
             self.send_json({"job_id": job_id, "status": "queued", "tool": tool_key})
+            return
+
+        # ⏹️ REST API: Cancel Active Job
+        if path.startswith("/api/job/") and path.endswith("/cancel"):
+            job_id = path.removeprefix("/api/job/")[: -len("/cancel")].strip("/")
+            proc_to_kill: subprocess.Popen | None = None
+            response_payload: dict | None = None
+
+            with JOBS_LOCK:
+                job = JOBS.get(job_id)
+                if job is None:
+                    persisted = get_store().get_job(job_id)
+                    if persisted is None:
+                        self.send_json({"error": "Job not found"}, status=404)
+                        return
+                    self.send_json({"id": job_id, "status": persisted["status"], "cancelled": False})
+                    return
+
+                current_status = job.get("status")
+                if current_status in ("completed", "failed", "cancelled"):
+                    response_payload = {"id": job_id, "status": current_status, "cancelled": False}
+                else:
+                    job["cancel_requested"] = True
+                    job["status"] = "cancelled"
+                    proc_to_kill = ACTIVE_PROCS.get(job_id)
+                    JOBS_COND.notify_all()
+                    response_payload = {"id": job_id, "status": "cancelled", "cancelled": True}
+
+            if proc_to_kill is not None:
+                _kill_process_gracefully(proc_to_kill)
+
+            self.send_json(response_payload)
+            return
+
+        # ⚡ REST API: Launch Chained Multi-Tool Audit
+        if path == "/api/audit":
+            length = int(self.headers.get("Content-Length", 0))
+            if length <= 0 or length > 200_000:
+                self.send_json({"error": "Invalid content length"}, status=400)
+                return
+            try:
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception as e:
+                self.send_json({"error": f"Invalid JSON payload: {e}"}, status=400)
+                return
+
+            profile = str(payload.get("profile") or "purple").strip().lower()
+            if profile not in audit_engine.AUDIT_PROFILES:
+                self.send_json(
+                    {"error": f"Unknown audit profile '{profile}'. Valid: web, host, purple"},
+                    status=400,
+                )
+                return
+
+            demo = bool(payload.get("demo", False))
+            raw_target = str(payload.get("target") or "").strip()
+            prof_meta = audit_engine.AUDIT_PROFILES[profile]
+            target_label = raw_target or prof_meta["default_target"]
+            if demo and "(Demo" not in target_label:
+                target_label = f"{target_label} (Demo Simulation)"
+
+            audit_id = uuid.uuid4().hex[:12]
+            with AUDITS_LOCK:
+                AUDITS[audit_id] = {
+                    "id": audit_id,
+                    "profile": profile,
+                    "profile_title": prof_meta["title"],
+                    "target": target_label,
+                    "demo": demo,
+                    "status": "running",
+                    "current_step": 0,
+                    "total_steps": len(prof_meta["tools"]),
+                    "current_tool": prof_meta["tools"][0],
+                    "completed_steps": [],
+                    "grade": None,
+                    "score": None,
+                    "verdict": "RUNNING",
+                    "critical_count": 0,
+                    "high_count": 0,
+                    "medium_count": 0,
+                    "mitre_tags": [],
+                    "tools": [],
+                    "created_at": time.time(),
+                    "report_url": f"/api/audit/{audit_id}/report",
+                }
+
+            threading.Thread(
+                target=execute_audit,
+                args=(audit_id, profile, raw_target or None, demo),
+                daemon=True,
+            ).start()
+
+            self.send_json({
+                "audit_id": audit_id,
+                "status": "running",
+                "profile": profile,
+                "total_steps": len(prof_meta["tools"]),
+                "report_url": f"/api/audit/{audit_id}/report",
+            })
+            return
+
+        if path.startswith("/api/audit/") and path.endswith("/cancel"):
+            audit_id = path.removeprefix("/api/audit/")[: -len("/cancel")].strip("/")
+            with AUDITS_LOCK:
+                cur = AUDITS.get(audit_id)
+                if cur is None:
+                    self.send_json({"error": "Audit not found"}, status=404)
+                    return
+                cur["cancel_requested"] = True
+                self.send_json({"id": audit_id, "cancelled": True, "status": cur["status"]})
             return
 
         # 📤 REST API: File Upload for Forensic Triage
@@ -544,6 +1095,113 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
 
+    def do_DELETE(self):
+        url = urlparse(self.path)
+        path = url.path.rstrip("/")
+
+        # 🗑️ REST API: Clear All / Team History
+        if path == "/api/history":
+            qs = parse_qs(url.query)
+            team = qs.get("team", [None])[0]
+            deleted_count = get_store().clear_history(team=team)
+            with JOBS_LOCK:
+                to_drop = [
+                    jid
+                    for jid, j in JOBS.items()
+                    if j.get("status") in ("completed", "failed", "cancelled")
+                    and (not team or j.get("team") == team.lower())
+                ]
+                for jid in to_drop:
+                    JOBS.pop(jid, None)
+            self.send_json({"deleted_count": deleted_count, "team": team or "all"})
+            return
+
+        # 🗑️ REST API: Delete Single History Entry
+        if path.startswith("/api/history/"):
+            job_id = path.removeprefix("/api/history/").strip("/")
+            with JOBS_LOCK:
+                active = JOBS.get(job_id)
+                if active and active.get("status") in ("queued", "running"):
+                    self.send_json({"error": "Cannot delete a running job; cancel it first"}, status=409)
+                    return
+                JOBS.pop(job_id, None)
+            deleted = get_store().delete_job(job_id)
+            if not deleted:
+                self.send_json({"error": f"History record '{job_id}' not found"}, status=404)
+                return
+            self.send_json({"deleted": True, "id": job_id})
+            return
+
+        self.send_json({"error": "Not Found"}, status=404)
+
+    def handle_job_stream(self, job_id: str) -> None:
+        """Streams live tool stdout via Server-Sent Events (SSE)."""
+        with JOBS_LOCK:
+            in_mem = job_id in JOBS
+        persisted = None if in_mem else get_store().get_job(job_id)
+
+        if not in_mem and persisted is None:
+            self.send_json({"error": "Job not found"}, status=404)
+            return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+        def _write_sse(event_name: str, payload: dict) -> None:
+            msg = f"event: {event_name}\ndata: {json.dumps(payload)}\n\n".encode("utf-8")
+            self.wfile.write(msg)
+            self.wfile.flush()
+
+        try:
+            # Handle historical jobs stored on disk before restart
+            if persisted is not None:
+                if persisted.get("output"):
+                    _write_sse("chunk", {"chunk": persisted["output"], "status": persisted["status"]})
+                _write_sse("done", persisted)
+                return
+
+            sent_len = 0
+            while True:
+                chunk = ""
+                done_payload: dict | None = None
+                cur_status = "running"
+
+                with JOBS_LOCK:
+                    job = JOBS.get(job_id)
+                    if job is None:
+                        break
+                    cur_output = job.get("output") or ""
+                    cur_status = job.get("status", "running")
+                    if len(cur_output) > sent_len:
+                        chunk = cur_output[sent_len:]
+                        sent_len = len(cur_output)
+
+                    if cur_status in ("completed", "failed", "cancelled"):
+                        done_payload = dict(job)
+                    elif not chunk:
+                        JOBS_COND.wait(timeout=0.75)
+
+                if chunk:
+                    _write_sse("chunk", {"chunk": chunk, "status": cur_status})
+
+                if done_payload is not None:
+                    # Flush any final bytes added just as the job finished
+                    final_out = done_payload.get("output") or ""
+                    if len(final_out) > sent_len:
+                        _write_sse("chunk", {"chunk": final_out[sent_len:], "status": done_payload["status"]})
+                    _write_sse("done", done_payload)
+                    break
+
+                if not chunk:
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
     def serve_template(self, filename: str) -> None:
         """Serve an HTML template file."""
         tmpl = TEMPLATES_DIR / filename
@@ -594,8 +1252,17 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def log_message(self, format, *args):
-        # Clean terminal logging
-        sys.stderr.write(f"[{time.strftime('%H:%M:%S')}] {args[0]} - {args[1]}\n")
+        # Clean terminal logging (safe if parent stdio pipe closes)
+        try:
+            sys.stderr.write(f"[{time.strftime('%H:%M:%S')}] {args[0]} - {args[1]}\n")
+        except (OSError, ValueError):
+            pass
+
+
+class _AthenaHTTPServer(ThreadingHTTPServer):
+    """Strict localhost server that avoids Windows SO_REUSEADDR dual-binding."""
+
+    allow_reuse_address = os.name != "nt"
 
 
 def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
@@ -606,12 +1273,13 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
 
     server_address = (host, port)
     try:
-        httpd = ThreadingHTTPServer(server_address, AthenaHTTPRequestHandler)
+        httpd = _AthenaHTTPServer(server_address, AthenaHTTPRequestHandler)
     except OSError as e:
         print(f"[!] Error: Could not bind to http://{host}:{port}/ ({e})")
-        print("    Another process may be using port 8080. Try: python app.py --port 8081")
+        print(f"    Another process may be using port {port}. Try: python app.py --port {port + 1}")
         sys.exit(1)
 
+    store = get_store()
     print(
         f"""
       █████╗ ████████╗██╗  ██╗███████╗███╗   ██╗ █████╗ 
@@ -620,12 +1288,13 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
      ██╔══██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║██╔══██║
      ██║  ██║   ██║   ██║  ██║███████╗██║ ╚████║██║  ██║
      ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
-              [ Athena Purple Team Suite v2.1 ]
+              [ Athena Purple Team Suite v2.2 ]
              -- Offensive & Defensive Security --
 
 [*] Server Address : http://{host}:{port}/
 [*] Mode           : Localhost Air-Gapped (Zero Cloud Data Leaks)
 [*] Multi-Threading: Active (ThreadingHTTPServer)
+[*] Persistence    : SQLite WAL ({store.db_path})
 [*] Tools Loaded   : {len(TOOLS_CATALOG)} (9 Defensive + 9 Offensive)
 
 Press Ctrl+C to stop the server.
@@ -641,9 +1310,10 @@ Press Ctrl+C to stop the server.
 
 
 def main():
+    env_port = int(os.environ.get("ATHENA_PORT", DEFAULT_PORT))
     parser = argparse.ArgumentParser(description="Athena-Web: Localhost Purple Team Security Platform")
     parser.add_argument("--host", default=DEFAULT_HOST, help=f"Host address to bind (default: {DEFAULT_HOST})")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Port number to bind (default: {DEFAULT_PORT})")
+    parser.add_argument("--port", type=int, default=env_port, help=f"Port number to bind (default: {env_port})")
     args = parser.parse_args()
 
     run_server(host=args.host, port=args.port)
