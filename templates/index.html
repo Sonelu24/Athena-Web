@@ -4,80 +4,243 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Athena | Hub</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261029k">
+  <link rel="stylesheet" href="/static/style.css?v=20261229e">
+  <script>
+    (function () {
+      try {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (window.location.hash || window.scrollY > 40) return;
+        if (window.sessionStorage.getItem("athena_intro_done") === "1") return;
+        var s = document.createElement("style");
+        s.id = "athena-preboot-style";
+        s.textContent = "body::before{content:'';position:fixed;inset:0;z-index:88;background:#07090f;pointer-events:none;}";
+        document.head.appendChild(s);
+        setTimeout(function () {
+          var el = document.getElementById("athena-preboot-style");
+          if (el) el.remove();
+        }, 4800);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="meander-canvas">
 
-  <!-- 🏛️ Top Navigation Header -->
+  <!-- Original Ancient Greek + Terminal-to-Shield-Slide Intro Overlay (/ Home Hub Only) -->
+  <div id="athena-intro-overlay" class="athena-intro-overlay" style="display: none;" data-phase="terminal" aria-hidden="true">
+    <div class="athena-pane-top">
+      <div class="athena-pane-meander"></div>
+    </div>
+    <div class="athena-pane-bottom">
+      <div class="athena-pane-meander"></div>
+    </div>
+
+    <button id="athena-intro-skip" type="button" class="athena-skip-btn" onclick="skipAthenaIntro()">Skip [ESC]</button>
+
+    <!-- Stage 1: Linux Launch Terminal -->
+    <div id="athena-term-wrap" class="athena-term-wrap">
+      <div class="athena-term-card">
+        <div class="athena-term-head">
+          <div class="athena-term-dots"><span></span><span></span><span></span></div>
+          <span class="athena-term-title">kali@athena - bash</span>
+          <span class="athena-term-tag">AIR-GAPPED</span>
+        </div>
+        <div class="athena-term-body">
+          <div class="athena-term-cmd-row">
+            <span class="athena-term-prompt">athena@kali:~$</span>
+            <span><span id="athena-typed-cmd"></span><span id="athena-term-cursor" class="athena-cursor"></span></span>
+          </div>
+          <div id="athena-term-logs" class="athena-term-logs">
+            <div><span style="color:#a855f7;">&rsaquo;</span> Binding air-gapped socket 127.0.0.1:8080...</div>
+            <div><span style="color:#34d399;">&rsaquo;</span> Mounting SQLite WAL store &amp; 18 security modules...</div>
+          </div>
+          <div id="athena-term-stamp" class="athena-term-stamp">
+            <div class="athena-term-stamp-title">ATHENA ONLINE</div>
+            <div class="athena-term-stamp-sub">Initializing Purple Team Suite</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2: Greek Sanctuary Reveal - Crest Appears, Wordmark Slides Out Right From Behind -->
+    <div id="athena-intro-stage" class="athena-intro-stage" style="display: none;">
+      <div class="athena-temple-glow"></div>
+
+      <!-- Minimalist Etched Greek Fret Corner Brackets -->
+      <div class="athena-greek-corners" aria-hidden="true">
+        <svg class="greek-corner tl" viewBox="0 0 46 46" fill="none"><path d="M1 45V1H45M1 12H12V6H6V18H18V1" stroke="rgba(200,169,110,0.42)" stroke-width="1.25"/></svg>
+        <svg class="greek-corner tr" viewBox="0 0 46 46" fill="none"><path d="M1 45V1H45M1 12H12V6H6V18H18V1" stroke="rgba(200,169,110,0.42)" stroke-width="1.25"/></svg>
+        <svg class="greek-corner bl" viewBox="0 0 46 46" fill="none"><path d="M1 45V1H45M1 12H12V6H6V18H18V1" stroke="rgba(200,169,110,0.42)" stroke-width="1.25"/></svg>
+        <svg class="greek-corner br" viewBox="0 0 46 46" fill="none"><path d="M1 45V1H45M1 12H12V6H6V18H18V1" stroke="rgba(200,169,110,0.42)" stroke-width="1.25"/></svg>
+      </div>
+
+      <div id="athena-lockup-stage" class="athena-lockup-stage">
+        <div id="athena-wordmark-mask" class="athena-wordmark-mask">
+          <img id="athena-wordmark-layer" src="/static/athena-wordmark-purple.png?v=20261229d" alt="ATHENA" decoding="sync" class="athena-wordmark-layer">
+        </div>
+        <img id="athena-crest-layer" src="/static/athena-crest-purple.png?v=20261229d" alt="" decoding="sync" class="athena-crest-layer">
+      </div>
+
+      <!-- Continuous Drawn Ancient Greek Meander Accent Line -->
+      <svg class="athena-key-rule-svg" viewBox="0 0 290 16" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="athenaKeyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#c8a96e" stop-opacity="0.1"/>
+            <stop offset="30%" stop-color="#c8a96e" stop-opacity="0.9"/>
+            <stop offset="50%" stop-color="#c084fc" stop-opacity="1"/>
+            <stop offset="70%" stop-color="#c8a96e" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#c8a96e" stop-opacity="0.1"/>
+          </linearGradient>
+        </defs>
+        <path class="athena-key-path" stroke="url(#athenaKeyGrad)" stroke-width="1.4" stroke-linecap="square"
+          d="M2 8 H115 V2 H127 V14 H121 V8 H133 V2 H145 V14 H139 V8 H151 V2 H163 V14 H157 V8 H169 V2 H175 V8 H288" />
+      </svg>
+
+      <div class="athena-intro-attribution">by Mocanu Security &amp; Dev</div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
   <header class="site-header">
     <div class="container nav-wrap">
       <a href="/" class="brand-link">
-        <img src="/logos/athena%20purple.png" alt="Athena Logo" class="brand-logo-img">
-        <div>
-          <div class="brand-title">ATHENA</div>
-          <div class="brand-greek-sub">PURPLE TEAM SUITE</div>
-        </div>
+        <img src="/static/nav-purple.png?v=20261229d" alt="Athena Logo" decoding="sync" class="brand-logo-img">
+        <span class="brand-divider"></span>
+        <span class="brand-context-tag">Purple Team Suite</span>
       </a>
 
       <div class="nav-pills">
-        <div class="status-pill">
+        <div class="status-pill tabular">
           <span class="status-dot"></span>
-          <span id="server-status-label">Localhost 127.0.0.1:8080</span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 18 Modules</span>
         </div>
-        <a href="/red" class="nav-link-btn btn-red">🔴 Offensive Wing</a>
-        <a href="/blue" class="nav-link-btn btn-blue">🔵 Defensive Wing</a>
+        <button type="button" class="nav-icon-btn" onclick="replayAthenaIntro()" title="Replay startup sequence">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Replay</span>
+        </button>
+        <a href="/red" class="nav-link-btn btn-red">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>Offensive</span>
+        </a>
+        <a href="/blue" class="nav-link-btn btn-blue">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Defensive</span>
+        </a>
       </div>
     </div>
   </header>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon purple"></div>
 
-  <!-- 🟣 Hero Section -->
+  <!-- Executive Hub Command Center -->
   <main class="container">
     <section class="hero-hub">
-      <div class="hero-badge">Dual-Use Offensive & Defensive Cyber Operations</div>
+      <div class="hero-badge">Air-Gapped Localhost Purple Team Platform</div>
       <img src="/logos/athena%20purple.png" alt="Athena Purple Team Suite" class="hero-logo-img">
+      <div class="hero-greek-signature">
+        <span class="sig-line"></span>
+        <span class="sig-text">by Mocanu Security &amp; Dev</span>
+        <span class="sig-line right"></span>
+      </div>
       <p class="hero-subtitle">
-        An ultra-fast, zero-dependency cybersecurity control platform uniting penetration testing, attack surface mapping, and incident response into a unified purple control center.
+        Zero-dependency Python security control center uniting external attack surface reconnaissance, multi-cloud auditing, host forensics, and signature triage.
       </p>
 
-      <!-- Metrics Ribbon -->
+      <!-- Telemetry KPI Strip -->
       <div class="metrics-grid">
         <div class="metric-card">
-          <div class="metric-number">18</div>
-          <div class="metric-label">Security Modules</div>
+          <div>
+            <div class="metric-number">18</div>
+            <div class="metric-label">Active Modules</div>
+          </div>
+          <div class="metric-ico">
+            <svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
         </div>
         <div class="metric-card">
-          <div class="metric-number">0</div>
-          <div class="metric-label">External Dependencies</div>
+          <div>
+            <div class="metric-number" id="metric-total-jobs">0</div>
+            <div class="metric-label">Saved Scans (SQLite)</div>
+          </div>
+          <div class="metric-ico">
+            <svg class="svg-ico" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
         </div>
         <div class="metric-card">
-          <div class="metric-number">100%</div>
-          <div class="metric-label">Localhost Air-Gapped</div>
+          <div>
+            <div class="metric-number" id="metric-total-audits">0</div>
+            <div class="metric-label">Chained Audits</div>
+          </div>
+          <div class="metric-ico">
+            <svg class="svg-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
         </div>
         <div class="metric-card">
-          <div class="metric-number">v2.1</div>
-          <div class="metric-label">Production Release</div>
+          <div>
+            <div class="metric-number">v2.2</div>
+            <div class="metric-label">Stdlib Runtime</div>
+          </div>
+          <div class="metric-ico">
+            <svg class="svg-ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 🚪 Hero Split Portals (Red vs Blue) -->
-    <section class="split-portals-grid">
+    <!-- One-Click Chained Audit Launcher -->
+    <section class="audit-launcher-card" id="audit-launcher">
+      <div class="audit-head">
+        <div>
+          <div class="audit-title">
+            <svg class="svg-ico" style="color:var(--purple-300);" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>One-Click Chained Audit &amp; Executive Report</span>
+          </div>
+          <div class="audit-sub">Chain offensive and defensive modules sequentially into a graded, Print-to-PDF ready report.</div>
+        </div>
+      </div>
 
-      <!-- 🔴 RED TEAM (The Spear) -->
+      <div class="audit-controls">
+        <select id="audit-profile" class="audit-select" onchange="onAuditProfileChange()">
+          <option value="web">[RED] Web Perimeter (headers - tls - takeover - cloud - map)</option>
+          <option value="host">[BLUE] Host Triage (live-ir - sig-scan - fim)</option>
+          <option value="purple">[PURPLE] Full Purple Showcase (Red + Blue Combined)</option>
+        </select>
+        <input type="text" id="audit-target" class="audit-input" placeholder="https://example.com" value="https://example.com">
+        <button type="button" class="btn-audit-primary" onclick="launchAudit(false)">
+          <svg class="svg-ico" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Run Live Audit</span>
+        </button>
+        <button type="button" class="btn-demo" onclick="launchAudit(true)">Run Demo Audit</button>
+      </div>
+
+      <div id="audit-status-box" class="audit-status-box" style="display: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+          <span id="audit-progress-text" style="font-family:var(--font-mono); font-size:0.82rem;">Initializing...</span>
+          <span id="audit-step-counter" class="tabular" style="font-family:var(--font-mono); font-size:0.76rem; color:var(--text-muted);">Step 0 / 0</span>
+        </div>
+        <div class="audit-progress-bar">
+          <div id="audit-progress-fill" class="audit-progress-fill"></div>
+        </div>
+        <div id="audit-result-summary" style="display:none; margin-top:0.75rem;"></div>
+      </div>
+
+      <div id="recent-audits-wrap" style="margin-top: 0.9rem;">
+        <div style="font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-dark); margin-bottom:0.4rem;">Recent Saved Audits</div>
+        <div id="recent-audits-list" class="recent-audits-list"></div>
+      </div>
+    </section>
+
+    <!-- Dual Wing Split Portals -->
+    <section class="split-portals-grid">
       <a href="/red" class="portal-card red-portal">
         <div>
           <div class="portal-header">
-            <span class="portal-tag">Offensive Wing • The Spear</span>
+            <span class="portal-tag">The Spear &bull; Offensive Wing</span>
+            <svg class="svg-ico" style="color:var(--red-400); width:20px; height:20px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
           </div>
-
           <img src="/logos/athena%20red.png" alt="Offensive Wing - The Spear" class="portal-logo-img">
           <p class="portal-desc">
-            Map external attack surfaces, audit security headers, test for password leaks, scan dependencies for CVEs, audit JWT tokens, inspect TLS ciphers, and test upload handlers.
+            Map external attack surfaces, inspect TLS posture, audit HTTP headers and JWTs, scan dependencies for CVEs, and check subdomain takeovers or public storage buckets.
           </p>
-
           <div class="tools-badge-list">
             <span class="tool-chip">site_mapper</span>
             <span class="tool-chip">security_headers</span>
@@ -90,25 +253,22 @@
             <span class="tool-chip">cloud_auditor</span>
           </div>
         </div>
-
         <div class="portal-action-btn">
-          <span>Enter Offensive Console</span>
-          <span>&rarr;</span>
+          <span>Enter Offensive Workbench</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </div>
       </a>
 
-      <!-- 🔵 BLUE TEAM (The Aegis Shield) -->
       <a href="/blue" class="portal-card blue-portal">
         <div>
           <div class="portal-header">
-            <span class="portal-tag">Defensive Wing • The Aegis Shield</span>
+            <span class="portal-tag">The Aegis &bull; Defensive Wing</span>
+            <svg class="svg-ico" style="color:var(--blue-400); width:20px; height:20px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
-
           <img src="/logos/athena%20blue.png" alt="Defensive Wing - The Aegis Shield" class="portal-logo-img">
           <p class="portal-desc">
-            Forensic incident response: parse SSH auth logs for brute-force attacks, monitor file integrity (FIM), analyze phishing emails, hunt threats in PCAPs, triage malware binaries, and defang IOCs.
+            Triage SSH auth logs, track SHA-256 FIM baselines, analyze phishing emails, dissect PCAP captures, scan binaries for YARA signatures, and collect volatile live IR snapshots.
           </p>
-
           <div class="tools-badge-list">
             <span class="tool-chip">ssh_analyzer</span>
             <span class="tool-chip">fim_monitor</span>
@@ -121,54 +281,338 @@
             <span class="tool-chip">sig_scanner</span>
           </div>
         </div>
-
         <div class="portal-action-btn">
-          <span>Enter Defensive Console</span>
-          <span>&rarr;</span>
+          <span>Enter Defensive Workbench</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </div>
       </a>
-
     </section>
   </main>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon purple"></div>
 
-  <!-- ⚖️ Legal & Ethical Footer -->
+  <!-- Legal & Ethical Footer (Visible Owl Easter Egg Removed; /secret & robots.txt Retained) -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-legal-box">
         <div class="footer-legal-title">
-          <span>⚖️</span>
-          <span>LEGAL & ETHICAL DISCLAIMER - AUTHORIZED USE ONLY</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Legal &amp; Ethical Disclaimer - Authorized Use Only</span>
         </div>
         <p>
-          Athena is developed strictly for educational purposes, authorized security research, CTF competitions, and professional penetration testing / SOC operations conducted under explicit, written authorization. Unauthorized probing, scanning, or credential testing against target systems without legal consent is strictly prohibited under local and international computer misuse laws.
+          Athena is developed strictly for educational purposes, authorized security research, CTF competitions, and professional penetration testing / SOC operations conducted under explicit, written authorization. Unauthorized probing, scanning, or credential testing against target systems without legal consent is strictly prohibited.
         </p>
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved. Distributed under the MIT License.</div>
-        <div>Athena Purple Team Suite v2.1 • Air-Gapped Localhost Platform <a href="/secret" title="The Owl of Athena watches..." style="text-decoration: none; opacity: 0.35; margin-left: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.35'">🦉</a></div>
+        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu) &bull; Mocanu Security &amp; Dev. Distributed under the MIT License.</div>
+        <div>Athena Purple Team Suite v2.2 &bull; Air-Gapped Localhost Platform</div>
       </div>
     </div>
   </footer>
 
-  <!-- Vanilla JS Live Status Poller -->
+  <!-- Intro Choreography & Live Audit Poller -->
   <script>
-    async function updateStatus() {
+    (function () {
+      var INTRO_KEY = "athena_intro_done";
+      var CMD_TEXT = "python3 app.py --port 8080";
+      var timers = [];
+
+      function clearPrebootStyle() {
+        var el = document.getElementById("athena-preboot-style");
+        if (el) el.remove();
+      }
+
+      function clearAllTimers() {
+        while (timers.length) {
+          var t = timers.pop();
+          clearTimeout(t);
+          clearInterval(t);
+        }
+      }
+
+      function hideOverlay(markDone) {
+        clearAllTimers();
+        clearPrebootStyle();
+        if (markDone) {
+          try { window.sessionStorage.setItem(INTRO_KEY, "1"); } catch (e) {}
+        }
+        var ov = document.getElementById("athena-intro-overlay");
+        if (ov) {
+          ov.style.display = "none";
+          ov.setAttribute("aria-hidden", "true");
+        }
+        window.removeEventListener("keydown", onEscKey);
+      }
+
+      function onEscKey(ev) {
+        if (ev.key === "Escape") hideOverlay(true);
+      }
+
+      function restartAnimation(el) {
+        if (!el) return;
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "";
+      }
+
+      function runIntroSequence() {
+        clearAllTimers();
+        var ov = document.getElementById("athena-intro-overlay");
+        var termWrap = document.getElementById("athena-term-wrap");
+        var typedEl = document.getElementById("athena-typed-cmd");
+        var cursorEl = document.getElementById("athena-term-cursor");
+        var logsEl = document.getElementById("athena-term-logs");
+        var stampEl = document.getElementById("athena-term-stamp");
+        var stageEl = document.getElementById("athena-intro-stage");
+        if (!ov) return;
+
+        ov.style.display = "block";
+        ov.setAttribute("data-phase", "terminal");
+        ov.setAttribute("aria-hidden", "false");
+        if (termWrap) {
+          termWrap.style.display = "flex";
+          termWrap.classList.remove("is-closing");
+        }
+        if (typedEl) typedEl.textContent = "";
+        if (cursorEl) cursorEl.classList.remove("is-done");
+        if (logsEl) logsEl.classList.remove("is-visible");
+        if (stampEl) stampEl.classList.remove("is-visible");
+        if (stageEl) stageEl.style.display = "none";
+
+        clearPrebootStyle();
+        window.addEventListener("keydown", onEscKey);
+
+        var idx = 0;
+        var typeTimer = setInterval(function () {
+          idx += 1;
+          if (typedEl) typedEl.textContent = CMD_TEXT.slice(0, idx);
+          if (idx >= CMD_TEXT.length) clearInterval(typeTimer);
+        }, 20);
+        timers.push(typeTimer);
+
+        timers.push(setTimeout(function () {
+          if (cursorEl) cursorEl.classList.add("is-done");
+          if (logsEl) logsEl.classList.add("is-visible");
+        }, 620));
+
+        timers.push(setTimeout(function () {
+          if (stampEl) stampEl.classList.add("is-visible");
+        }, 880));
+
+        timers.push(setTimeout(function () {
+          if (termWrap) termWrap.classList.add("is-closing");
+        }, 1580));
+
+        timers.push(setTimeout(function () {
+          if (termWrap) termWrap.style.display = "none";
+          ov.setAttribute("data-phase", "choreo");
+          if (stageEl) {
+            stageEl.style.display = "flex";
+            restartAnimation(document.getElementById("athena-crest-layer"));
+            restartAnimation(document.getElementById("athena-wordmark-mask"));
+            restartAnimation(document.getElementById("athena-wordmark-layer"));
+            restartAnimation(document.querySelector(".athena-key-path"));
+            restartAnimation(document.querySelector(".athena-intro-attribution"));
+          }
+        }, 1780));
+
+        timers.push(setTimeout(function () {
+          ov.setAttribute("data-phase", "lift");
+        }, 4200));
+
+        timers.push(setTimeout(function () {
+          hideOverlay(true);
+        }, 4860));
+      }
+
+      window.skipAthenaIntro = function () { hideOverlay(true); };
+      window.replayAthenaIntro = function () {
+        try { window.sessionStorage.removeItem(INTRO_KEY); } catch (e) {}
+        runIntroSequence();
+      };
+
+      document.addEventListener("DOMContentLoaded", function () {
+        try {
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            clearPrebootStyle();
+            return;
+          }
+          if (window.location.hash || window.scrollY > 40 || window.sessionStorage.getItem(INTRO_KEY) === "1") {
+            clearPrebootStyle();
+            return;
+          }
+          runIntroSequence();
+        } catch (e) {
+          clearPrebootStyle();
+        }
+      });
+    })();
+
+    let activeAuditId = null;
+    let auditPollTimer = null;
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function onAuditProfileChange() {
+      const prof = document.getElementById("audit-profile").value;
+      const input = document.getElementById("audit-target");
+      if (prof === "host") {
+        input.placeholder = ". (local target directory)";
+        if (input.value === "https://example.com") input.value = ".";
+      } else {
+        input.placeholder = "https://example.com";
+        if (input.value === ".") input.value = "https://example.com";
+      }
+    }
+
+    async function launchAudit(demoMode) {
+      const profile = document.getElementById("audit-profile").value;
+      const target = document.getElementById("audit-target").value.trim();
+      const box = document.getElementById("audit-status-box");
+      const textEl = document.getElementById("audit-progress-text");
+      const counterEl = document.getElementById("audit-step-counter");
+      const fillEl = document.getElementById("audit-progress-fill");
+      const summaryEl = document.getElementById("audit-result-summary");
+
+      if (auditPollTimer) clearInterval(auditPollTimer);
+      box.style.display = "block";
+      summaryEl.style.display = "none";
+      summaryEl.innerHTML = "";
+      fillEl.style.width = "8%";
+      textEl.textContent = `Starting ${profile} chained audit${demoMode ? " (Demo Mode)" : ""}...`;
+      counterEl.textContent = "Launching...";
+
       try {
-        const res = await fetch('/api/status');
-        if (res.ok) {
-          const data = await res.json();
-          document.getElementById('server-status-label').textContent = 
-            `Localhost 127.0.0.1:8080 • ${data.tools_count} Modules Active`;
+        const res = await fetch("/api/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profile, target, demo: !!demoMode }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          textEl.textContent = `Error: ${data.error || "Failed to launch audit"}`;
+          return;
+        }
+
+        activeAuditId = data.audit_id;
+        auditPollTimer = setInterval(pollAuditProgress, 400);
+      } catch (err) {
+        textEl.textContent = `Network error: ${err.message}`;
+      }
+    }
+
+    async function pollAuditProgress() {
+      if (!activeAuditId) return;
+      try {
+        const res = await fetch(`/api/audit/${activeAuditId}`);
+        if (!res.ok) return;
+        const a = await res.json();
+
+        const total = Math.max(1, a.total_steps || (a.tools ? a.tools.length : 1));
+        const cur = a.status === "completed" ? total : (a.current_step || 0);
+        const pct = Math.min(100, Math.max(8, Math.round((cur / total) * 100)));
+
+        document.getElementById("audit-progress-fill").style.width = `${pct}%`;
+        document.getElementById("audit-step-counter").textContent = `Step ${cur} / ${total}`;
+
+        if (a.status === "completed") {
+          clearInterval(auditPollTimer);
+          auditPollTimer = null;
+          document.getElementById("audit-progress-text").textContent =
+            `Completed ${a.profile_title || a.profile} in ${a.duration_sec || 0}s`;
+
+          const mitre = (a.mitre_tags || []).slice(0, 6).join(", ") || "None";
+          const sumEl = document.getElementById("audit-result-summary");
+          sumEl.style.display = "block";
+          sumEl.innerHTML = `
+            <div class="audit-result-row">
+              <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                <span class="audit-grade-pill">Grade ${esc(a.grade)} (${a.score}/100)</span>
+                <span class="tabular" style="font-size:0.82rem; font-family:var(--font-mono); color:var(--text-muted);">
+                  ${a.critical_count} CRIT &bull; ${a.high_count} HIGH &bull; ${a.medium_count} MED &bull; MITRE: ${esc(mitre)}
+                </span>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <a class="terminal-btn" style="text-decoration:none; color:#e9d5ff;" href="${esc(a.report_url)}" target="_blank" rel="noopener">View HTML Report</a>
+                <a class="terminal-btn" style="text-decoration:none;" href="${esc(a.report_url)}?download=1">Download .html</a>
+                <a class="terminal-btn" style="text-decoration:none;" href="${esc(a.report_url)}?format=md&download=1">.md</a>
+              </div>
+            </div>
+          `;
+          loadRecentAudits();
+          updateStatus();
+        } else if (a.status === "failed") {
+          clearInterval(auditPollTimer);
+          auditPollTimer = null;
+          document.getElementById("audit-progress-text").textContent = `Audit failed: ${a.error || "Unknown error"}`;
+        } else {
+          document.getElementById("audit-progress-text").textContent =
+            `Running module: ${a.current_tool || "..."}`;
         }
       } catch (e) {
-        document.getElementById('server-status-label').textContent = 'Connecting...';
+        console.error("Audit poll error:", e);
+      }
+    }
+
+    async function loadRecentAudits() {
+      const list = document.getElementById("recent-audits-list");
+      if (!list) return;
+      try {
+        const res = await fetch("/api/audits");
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = (data.items || []).slice(0, 5);
+        if (!items.length) {
+          list.innerHTML = `<div class="recent-audit-item"><span style="color:var(--text-dark);">No saved audits yet. Launch a live or demo audit above.</span></div>`;
+          return;
+        }
+        list.innerHTML = items.map((a) => {
+          const ts = new Date((a.created_at || 0) * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+          const gradeTxt = a.grade ? `Grade ${esc(a.grade)} (${a.score}/100)` : esc((a.status || "").toUpperCase());
+          return `
+            <div class="recent-audit-item">
+              <div style="font-family:var(--font-mono);">
+                <strong>[${esc(a.profile)}]</strong> ${esc(a.target)}
+                <span style="color:var(--purple-300); margin-left:6px;">${gradeTxt}</span>
+                <span style="color:var(--text-dark); margin-left:6px;">${esc(ts)}</span>
+              </div>
+              <div style="display:flex; gap:0.4rem;">
+                <a class="terminal-btn" style="text-decoration:none;" href="${esc(a.report_url)}" target="_blank" rel="noopener">Open HTML</a>
+                <a class="terminal-btn" style="text-decoration:none;" href="${esc(a.report_url)}?download=1">Download</a>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        console.error("Recent audits load error:", e);
+      }
+    }
+
+    async function updateStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (res.ok) {
+          const data = await res.json();
+          const hostTxt = window.location && window.location.host ? window.location.host : "127.0.0.1:8080";
+          document.getElementById("server-status-label").textContent = `${hostTxt} • ${data.tools_count} Modules`;
+          const jEl = document.getElementById("metric-total-jobs");
+          const aEl = document.getElementById("metric-total-audits");
+          if (jEl && data.total_jobs != null) jEl.textContent = data.total_jobs;
+          if (aEl && data.total_audits != null) aEl.textContent = data.total_audits;
+        }
+      } catch (e) {
+        document.getElementById("server-status-label").textContent = "Connecting...";
       }
     }
     updateStatus();
+    loadRecentAudits();
     setInterval(updateStatus, 10000);
   </script>
 </body>

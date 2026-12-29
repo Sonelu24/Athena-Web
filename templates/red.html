@@ -4,407 +4,374 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Athena | Offensive</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261029k">
+  <link rel="stylesheet" href="/static/style.css?v=20261229e">
 </head>
 <body class="meander-canvas red-wing">
 
-  <!-- 🏛️ Top Navigation Header -->
+  <!-- Compact 58px Navigation Bar -->
   <header class="site-header">
     <div class="container nav-wrap">
       <a href="/" class="brand-link">
-        <img src="/logos/athena%20red.png" alt="Athena Logo" class="brand-logo-img">
-        <div>
-          <div class="brand-title">ATHENA</div>
-          <div class="brand-greek-sub" style="color: var(--red-400);">OFFENSIVE WING</div>
-        </div>
+        <img src="/static/nav-red.png?v=20261229d" alt="Athena Offensive Logo" decoding="sync" class="brand-logo-img">
+        <span class="brand-divider"></span>
+        <span class="brand-context-tag" style="color:var(--red-400);">Offensive Workbench</span>
       </a>
 
       <div class="nav-pills">
-        <div class="status-pill" style="border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.1); color: var(--red-400);">
-          <span class="status-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444;"></span>
-          <span id="server-status-label">Localhost 127.0.0.1:8080</span>
+        <div class="status-pill tabular" style="border-color: var(--red-border); background: var(--red-soft); color: var(--red-400);">
+          <span class="status-dot" style="background: var(--red-500); box-shadow: 0 0 8px rgba(239,68,68,0.7);"></span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 9 Red Modules</span>
         </div>
-        <a href="/" class="nav-link-btn btn-hub">🟣 The Hub</a>
-        <a href="/blue" class="nav-link-btn btn-blue">🔵 Defensive Wing</a>
+        <a href="/" class="nav-link-btn btn-hub">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>The Hub</span>
+        </a>
+        <a href="/blue" class="nav-link-btn btn-blue">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Defensive Wing</span>
+        </a>
       </div>
     </div>
   </header>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon red"></div>
 
-  <!-- 🔴 Main Console Content -->
+  <!-- Split-Pane SOC Workbench -->
   <main class="container">
-    <section class="hero-hub" style="padding: 2rem 0 1.5rem 0;">
-      <div class="hero-badge" style="color: var(--red-400); background: rgba(239, 68, 68, 0.12); border-color: var(--red-border);">
-        THE SPEAR • ATTACK SURFACE & VULNERABILITY RECONNAISSANCE
+    <div class="workbench-header-bar">
+      <div class="workbench-heading-left">
+        <div class="workbench-eyebrow">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>The Spear &bull; Attack Surface &amp; Vulnerability Reconnaissance</span>
+        </div>
+        <div class="workbench-summary">Select an offensive module from the left rail to configure parameters or run live demo telemetry.</div>
       </div>
-      <img src="/logos/athena%20red.png" alt="Athena Offensive Wing - The Spear" class="hero-logo-img">
-      <p class="hero-subtitle">
-        Execute active and passive reconnaissance, discover hidden endpoints, audit security headers, test for exposed credentials, scan dependencies for CVEs, and inspect cryptographic posture.
-      </p>
-    </section>
-
-    <!-- 🎮 Two-Column Layout: Tools on Left, Sticky Terminal on Right -->
-    <div class="console-layout">
-
-      <!-- Left Column: 7 Red Team Tool Cards -->
-      <div class="tools-stack">
-
-        <!-- Tool 1: Attack Surface Mapper -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🌐 Attack Surface Mapper</span>
-            <span class="tool-key-badge">mapper</span>
-          </div>
-          <div class="tool-card-desc">
-            Crawl target web roots, extract hyperlinks, scripts, robots.txt, sitemap.xml, and discover hidden endpoints and sensitive files.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-mapper" class="tool-input" placeholder="https://example.com" value="https://example.com">
-            <button class="btn-exec" onclick="runTool('map', [document.getElementById('input-mapper').value])">▶ Run Scan</button>
-            <button class="btn-demo" onclick="runTool('map', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 2: Security Header Scanner -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🛡️ Security Header Scanner</span>
-            <span class="tool-key-badge">headers</span>
-          </div>
-          <div class="tool-card-desc">
-            Audit HTTP security headers (HSTS, CSP, X-Frame-Options, CORS wildcards) and compute an automated security letter grade (A+ to F).
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-headers" class="tool-input" placeholder="https://example.com" value="https://example.com">
-            <button class="btn-exec" onclick="runTool('headers', [document.getElementById('input-headers').value])">▶ Audit Headers</button>
-            <button class="btn-demo" onclick="runTool('headers', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 3: Password Breach Checker -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🔑 Password Breach Checker</span>
-            <span class="tool-key-badge">breach</span>
-          </div>
-          <div class="tool-card-desc">
-            Query HaveIBeenPwned 800M+ exposed passwords securely using NIST-compliant k-Anonymity SHA-1 hash prefixes (zero plain-text transmission).
-          </div>
-          <div class="tool-controls">
-            <input type="password" id="input-breach" class="tool-input" placeholder="Enter password to check" value="P@ssw0rd2026">
-            <button class="btn-exec" onclick="runTool('breach', [document.getElementById('input-breach').value])">▶ Check Breach</button>
-            <button class="btn-demo" onclick="runTool('breach', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 4: CVE Dependency Scanner -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">📦 CVE Dependency Scanner</span>
-            <span class="tool-key-badge">cve</span>
-          </div>
-          <div class="tool-card-desc">
-            Parse software dependency manifests (requirements.txt, package.json) and query OSV.dev and NIST NVD for known CVE vulnerabilities.
-          </div>
-          <div class="tool-controls">
-            <input type="file" id="file-cve" accept=".txt,.json,.xml,.lock,.toml,.pip,.req" style="display: none;" onchange="uploadToolFile('cve', this.files[0])">
-            <button type="button" class="btn-upload" onclick="document.getElementById('file-cve').click()">📁 Upload File</button>
-            <input type="hidden" id="input-cve" value="requirements.txt">
-            <div id="status-cve" class="file-status-pill">requirements.txt (default)</div>
-            <button class="btn-exec" onclick="runTool('cve', [document.getElementById('input-cve').value])">▶ Scan CVEs</button>
-            <button class="btn-demo" onclick="runTool('cve', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 5: JWT Security Auditor -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🎫 JWT Security Auditor</span>
-            <span class="tool-key-badge">jwt</span>
-          </div>
-          <div class="tool-card-desc">
-            Audit JSON Web Tokens for critical vulnerabilities: alg:none signature bypass, weak HMAC secrets brute-force, and expired/tampered claims.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-jwt" class="tool-input" placeholder="eyJhbGciOi..." value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.XbPfbIHMI6arZ3Y922BhjWgQzWXcXNrz0ogtVhfEd2o">
-            <button class="btn-exec" onclick="runTool('jwt', [document.getElementById('input-jwt').value])">▶ Audit JWT</button>
-            <button class="btn-demo" onclick="runTool('jwt', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 6: TLS Certificate Inspector -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🔒 TLS & Certificate Inspector</span>
-            <span class="tool-key-badge">tls</span>
-          </div>
-          <div class="tool-card-desc">
-            Inspect SSL/TLS certificate chains, expiration countdowns, Subject Alternative Names (SANs), intermediate CAs, and supported cipher suites.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-tls" class="tool-input" placeholder="example.com:443" value="example.com:443">
-            <button class="btn-exec" onclick="runTool('tls', [document.getElementById('input-tls').value])">▶ Inspect TLS</button>
-            <button class="btn-demo" onclick="runTool('tls', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 7: PHP2Shell Exposure Auditor -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">⚡ PHP2Shell Exposure Auditor</span>
-            <span class="tool-key-badge">php2shell-audit</span>
-          </div>
-          <div class="tool-card-desc">
-            Audit web applications and file upload forms for unrestricted file upload vulnerabilities, extension bypasses, and .htaccess overrides.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-php2shell-audit" class="tool-input" placeholder="https://example.com/upload.php" value="https://example.com/upload.php">
-            <button class="btn-exec" onclick="runTool('php2shell-audit', [document.getElementById('input-php2shell-audit').value])">▶ Audit Uploads</button>
-            <button class="btn-demo" onclick="runTool('php2shell-audit', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 8: Subdomain Takeover & Dangling DNS Hunter -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">🎯 Subdomain Takeover Hunter</span>
-            <span class="tool-key-badge">takeover</span>
-          </div>
-          <div class="tool-card-desc">
-            Raw RFC 1035 wire-protocol DNS CNAME chain tracer, 25+ cloud takeover fingerprints (GitHub, S3, Azure, Heroku, Vercel), and dangling NS/MX/SPF auditor.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-takeover" class="tool-input" placeholder="example.com --discover --deep-dns" value="example.com --discover --deep-dns">
-            <button class="btn-exec" onclick="runTool('takeover', document.getElementById('input-takeover').value)">▶ Hunt Takeovers</button>
-            <button class="btn-demo" onclick="runTool('takeover', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
-        <!-- Tool 9: Cloud Bucket & Public Storage Exposure Auditor -->
-        <div class="tool-card">
-          <div class="tool-card-head">
-            <span class="tool-card-title">☁️ Cloud Bucket Auditor</span>
-            <span class="tool-key-badge">cloud-audit</span>
-          </div>
-          <div class="tool-card-desc">
-            Multi-cloud read-only auditor for AWS S3, GCP Cloud Storage, Azure Blob, and DigitalOcean Spaces with XML listing parsing and sensitive artifact flagging.
-          </div>
-          <div class="tool-controls">
-            <input type="text" id="input-cloud-audit" class="tool-input" placeholder="example-corp -p s3,gcp,azure" value="example-corp -p s3,gcp,azure">
-            <button class="btn-exec" onclick="runTool('cloud-audit', document.getElementById('input-cloud-audit').value)">▶ Audit Buckets</button>
-            <button class="btn-demo" onclick="runTool('cloud-audit', ['--demo'])">Demo</button>
-          </div>
-        </div>
-
+      <div class="workbench-view-actions">
+        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 9 Modules</button>
       </div>
+    </div>
 
-      <!-- Right Column: Sticky Live Output Terminal -->
-      <div class="terminal-panel">
-        <div class="terminal-header">
-          <div class="terminal-header-left">
-            <div class="terminal-dots">
-              <span class="terminal-dot close"></span>
-              <span class="terminal-dot min"></span>
-              <span class="terminal-dot max"></span>
+    <div class="workbench-grid">
+
+      <!-- Left Rail: 9 Offensive Modules -->
+      <aside class="tool-rail">
+        <input type="text" class="tool-rail-search" placeholder="Filter Red modules..." oninput="filterWorkbenchTools(this.value)">
+        <div class="tool-rail-list">
+          <button type="button" class="tool-rail-item is-active" data-tool="map" onclick="selectWorkbenchTool('map')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span class="rail-item-name">Attack Surface Mapper</span>
+            </span>
+            <span class="rail-item-key">mapper</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="headers" onclick="selectWorkbenchTool('headers')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="rail-item-name">Security Header Scanner</span>
+            </span>
+            <span class="rail-item-key">headers</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="breach" onclick="selectWorkbenchTool('breach')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              <span class="rail-item-name">Password Breach Checker</span>
+            </span>
+            <span class="rail-item-key">breach</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="cve" onclick="selectWorkbenchTool('cve')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span class="rail-item-name">CVE Dependency Scanner</span>
+            </span>
+            <span class="rail-item-key">cve</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="jwt" onclick="selectWorkbenchTool('jwt')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="13" y2="12"/></svg>
+              <span class="rail-item-name">JWT Security Auditor</span>
+            </span>
+            <span class="rail-item-key">jwt</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="tls" onclick="selectWorkbenchTool('tls')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="rail-item-name">TLS Certificate Inspector</span>
+            </span>
+            <span class="rail-item-key">tls</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="php2shell-audit" onclick="selectWorkbenchTool('php2shell-audit')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <span class="rail-item-name">PHP2Shell Upload Auditor</span>
+            </span>
+            <span class="rail-item-key">php2shell</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="takeover" onclick="selectWorkbenchTool('takeover')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+              <span class="rail-item-name">Subdomain Takeover Hunter</span>
+            </span>
+            <span class="rail-item-key">takeover</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="cloud-audit" onclick="selectWorkbenchTool('cloud-audit')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              <span class="rail-item-name">Cloud Bucket Auditor</span>
+            </span>
+            <span class="rail-item-key">cloud</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Main Column: Active Module Inspector + Wide Streaming Terminal -->
+      <div class="workbench-main">
+
+        <div id="tools-stack" class="tools-stack focus-mode">
+
+          <div class="tool-card is-active" data-tool="map">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>Attack Surface Mapper</span>
+              </span>
+              <span class="tool-key-badge">mapper</span>
             </div>
-            <span class="terminal-title">ATHENA RED CONSOLE // LIVE OUTPUT</span>
+            <div class="tool-card-desc">
+              Crawl target web roots, extract hyperlinks, scripts, robots.txt, sitemap.xml, and discover hidden endpoints and sensitive files.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-mapper" class="tool-input" placeholder="https://example.com" value="https://example.com">
+              <button type="button" class="btn-exec" onclick="runTool('map', [document.getElementById('input-mapper').value])">Run Scan</button>
+              <button type="button" class="btn-demo" onclick="runTool('map', ['--demo'])">Demo</button>
+            </div>
           </div>
-          <span id="job-status-badge" class="terminal-badge">IDLE</span>
+
+          <div class="tool-card" data-tool="headers">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Security Header Scanner</span>
+              </span>
+              <span class="tool-key-badge">headers</span>
+            </div>
+            <div class="tool-card-desc">
+              Audit HTTP security headers (HSTS, CSP, X-Frame-Options, CORS wildcards) and compute an automated security letter grade (A+ to F).
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-headers" class="tool-input" placeholder="https://example.com" value="https://example.com">
+              <button type="button" class="btn-exec" onclick="runTool('headers', [document.getElementById('input-headers').value])">Audit Headers</button>
+              <button type="button" class="btn-demo" onclick="runTool('headers', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="breach">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                <span>Password Breach Checker</span>
+              </span>
+              <span class="tool-key-badge">breach</span>
+            </div>
+            <div class="tool-card-desc">
+              Query HaveIBeenPwned 800M+ exposed passwords securely using NIST-compliant k-Anonymity SHA-1 hash prefixes (zero plain-text transmission).
+            </div>
+            <div class="tool-controls">
+              <input type="password" id="input-breach" class="tool-input" placeholder="Enter password to check" value="P@ssw0rd2026">
+              <button type="button" class="btn-exec" onclick="runTool('breach', [document.getElementById('input-breach').value])">Check Breach</button>
+              <button type="button" class="btn-demo" onclick="runTool('breach', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="cve">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                <span>CVE Dependency Scanner</span>
+              </span>
+              <span class="tool-key-badge">cve</span>
+            </div>
+            <div class="tool-card-desc">
+              Parse software dependency manifests (requirements.txt, package.json) and query OSV.dev and NIST NVD for known CVE vulnerabilities.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-cve" accept=".txt,.json,.xml,.lock,.toml,.pip,.req" style="display: none;" onchange="uploadToolFile('cve', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-cve').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload File</span>
+              </button>
+              <input type="hidden" id="input-cve" value="requirements.txt">
+              <div id="status-cve" class="file-status-pill">requirements.txt (default)</div>
+              <button type="button" class="btn-exec" onclick="runTool('cve', [document.getElementById('input-cve').value])">Scan CVEs</button>
+              <button type="button" class="btn-demo" onclick="runTool('cve', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="jwt">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="13" y2="12"/></svg>
+                <span>JWT Security Auditor</span>
+              </span>
+              <span class="tool-key-badge">jwt</span>
+            </div>
+            <div class="tool-card-desc">
+              Audit JSON Web Tokens for critical vulnerabilities: alg:none signature bypass, weak HMAC secrets brute-force, and expired/tampered claims.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-jwt" class="tool-input" placeholder="eyJhbGciOi..." value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.XbPfbIHMI6arZ3Y922BhjWgQzWXcXNrz0ogtVhfEd2o">
+              <button type="button" class="btn-exec" onclick="runTool('jwt', [document.getElementById('input-jwt').value])">Audit JWT</button>
+              <button type="button" class="btn-demo" onclick="runTool('jwt', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="tls">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>TLS &amp; Certificate Inspector</span>
+              </span>
+              <span class="tool-key-badge">tls</span>
+            </div>
+            <div class="tool-card-desc">
+              Inspect SSL/TLS certificate chains, expiration countdowns, Subject Alternative Names (SANs), intermediate CAs, and supported cipher suites.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-tls" class="tool-input" placeholder="example.com:443" value="example.com:443">
+              <button type="button" class="btn-exec" onclick="runTool('tls', [document.getElementById('input-tls').value])">Inspect TLS</button>
+              <button type="button" class="btn-demo" onclick="runTool('tls', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="php2shell-audit">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>PHP2Shell Exposure Auditor</span>
+              </span>
+              <span class="tool-key-badge">php2shell-audit</span>
+            </div>
+            <div class="tool-card-desc">
+              Audit web applications and file upload forms for unrestricted file upload vulnerabilities, extension bypasses, and .htaccess overrides.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-php2shell-audit" class="tool-input" placeholder="https://example.com/upload.php" value="https://example.com/upload.php">
+              <button type="button" class="btn-exec" onclick="runTool('php2shell-audit', [document.getElementById('input-php2shell-audit').value])">Audit Uploads</button>
+              <button type="button" class="btn-demo" onclick="runTool('php2shell-audit', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="takeover">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+                <span>Subdomain Takeover Hunter</span>
+              </span>
+              <span class="tool-key-badge">takeover</span>
+            </div>
+            <div class="tool-card-desc">
+              Raw RFC 1035 wire-protocol DNS CNAME chain tracer, 25+ cloud takeover fingerprints (GitHub, S3, Azure, Heroku, Vercel), and dangling NS/MX/SPF auditor.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-takeover" class="tool-input" placeholder="example.com --discover --deep-dns" value="example.com --discover --deep-dns">
+              <button type="button" class="btn-exec" onclick="runTool('takeover', document.getElementById('input-takeover').value)">Hunt Takeovers</button>
+              <button type="button" class="btn-demo" onclick="runTool('takeover', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
+          <div class="tool-card" data-tool="cloud-audit">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                <span>Cloud Bucket Auditor</span>
+              </span>
+              <span class="tool-key-badge">cloud-audit</span>
+            </div>
+            <div class="tool-card-desc">
+              Multi-cloud read-only auditor for AWS S3, GCP Cloud Storage, Azure Blob, and DigitalOcean Spaces with XML listing parsing and sensitive artifact flagging.
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-cloud-audit" class="tool-input" placeholder="example-corp -p s3,gcp,azure" value="example-corp -p s3,gcp,azure">
+              <button type="button" class="btn-exec" onclick="runTool('cloud-audit', document.getElementById('input-cloud-audit').value)">Audit Buckets</button>
+              <button type="button" class="btn-demo" onclick="runTool('cloud-audit', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
         </div>
 
-        <pre id="terminal-body" class="terminal-body">
-[*] Athena Offensive Wing Initialized.
+        <!-- Wide Real-Time Telemetry Terminal -->
+        <div class="terminal-panel">
+          <div class="terminal-header">
+            <div class="terminal-header-left">
+              <div class="terminal-dots">
+                <span class="terminal-dot close"></span>
+                <span class="terminal-dot min"></span>
+                <span class="terminal-dot max"></span>
+              </div>
+              <span class="terminal-title">ATHENA OFFENSIVE CONSOLE // LIVE STREAM</span>
+            </div>
+            <span id="job-status-badge" class="terminal-badge">IDLE</span>
+          </div>
+
+          <pre id="terminal-body" class="terminal-body">[*] Athena Offensive Workbench initialized.
 [*] Zero external dependencies • 100% Python Standard Library.
-[*] Select a module on the left or click [Demo] to run an interactive audit.
-        </pre>
+[*] Select a module in the left rail and click [Demo] or execute a live target scan.</pre>
 
-        <div class="terminal-footer">
-          <span id="job-id-label" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dark);">JOB: none</span>
-          <div style="display: flex; gap: 0.5rem;">
-            <button class="terminal-btn" onclick="copyTerminal()">📋 Copy</button>
-            <button class="terminal-btn" onclick="clearTerminal()">🧹 Clear</button>
-            <button class="terminal-btn" onclick="downloadReport()">💾 Download .txt</button>
+          <div class="terminal-footer">
+            <span id="job-id-label" class="tabular" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dark);">JOB: none</span>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+              <button id="btn-stop-job" type="button" class="terminal-btn btn-stop" onclick="stopActiveJob()" disabled>Stop</button>
+              <button id="btn-toggle-history" type="button" class="terminal-btn" onclick="toggleHistoryDrawer()">History</button>
+              <button type="button" class="terminal-btn" onclick="copyTerminal()">Copy</button>
+              <button type="button" class="terminal-btn" onclick="clearTerminal()">Clear</button>
+              <button type="button" class="terminal-btn" onclick="downloadReport()">Export .txt</button>
+            </div>
+          </div>
+
+          <div id="history-drawer" class="history-drawer" style="display: none;">
+            <div class="history-toolbar">
+              <input type="text" id="history-search-input" class="history-search" placeholder="Search Offensive scan history (tool, target, MITRE)...">
+              <button type="button" class="terminal-btn" onclick="refreshHistory()">Refresh</button>
+              <button type="button" class="terminal-btn btn-stop" onclick="clearWingHistory()">Clear Red</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div id="diff-viewer" class="diff-box" style="display: none;"></div>
           </div>
         </div>
-      </div>
 
+      </div>
     </div>
   </main>
 
-  <!-- 🏛️ Greek Meander Ribbon Divider -->
   <div class="meander-ribbon red"></div>
 
-  <!-- ⚖️ Legal & Ethical Footer -->
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-legal-box" style="border-color: var(--red-border); background: rgba(38, 8, 12, 0.5);">
+      <div class="footer-legal-box" style="border-color: var(--red-border);">
         <div class="footer-legal-title" style="color: var(--red-400);">
-          <span>⚖️</span>
-          <span>LEGAL & ETHICAL DISCLAIMER - OFFENSIVE RECONNAISSANCE AUTHORIZATION</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Legal &amp; Ethical Disclaimer - Offensive Reconnaissance Authorization</span>
         </div>
         <p>
-          All offensive capabilities in the Athena Spear are designed exclusively for authorized penetration tests, CTF exercises, and verified security assessments under explicit written consent. Port scanning, crawl analysis, and vulnerability probing against non-consenting systems violates national cybersecurity laws.
+          All offensive capabilities in the Athena Spear are designed exclusively for authorized penetration tests, CTF exercises, and verified security assessments under explicit written consent. Probing non-consenting targets violates applicable laws.
         </p>
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved. Distributed under the MIT License.</div>
-        <div>Athena Purple Team Suite v2.1 • Offensive Wing</div>
+        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu) &bull; Mocanu Security &amp; Dev. Distributed under the MIT License.</div>
+        <div>Athena Purple Team Suite v2.2 &bull; Offensive Workbench</div>
       </div>
     </div>
   </footer>
 
-  <!-- Asynchronous Execution & Terminal Poller JS -->
+  <script src="/static/console.js?v=20261229"></script>
   <script>
-    let activeJobId = null;
-    let pollInterval = null;
-
-    async function runTool(toolKey, args) {
-      const term = document.getElementById("terminal-body");
-      const badge = document.getElementById("job-status-badge");
-      const jobLabel = document.getElementById("job-id-label");
-
-      term.textContent = `[*] Launching ${toolKey} with args: ${JSON.stringify(args)}...\n[*] Contacting Athena localhost API (POST /api/run)...\n`;
-      badge.textContent = "RUNNING";
-      badge.className = "terminal-badge running";
-
-      if (pollInterval) clearInterval(pollInterval);
-
-      try {
-        const res = await fetch("/api/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tool: toolKey, args: args })
-        });
-        const data = await res.json();
-        if (data.error) {
-          term.textContent += `[!] Error: ${data.error}\n`;
-          badge.textContent = "FAILED";
-          badge.className = "terminal-badge failed";
-          return;
-        }
-
-        activeJobId = data.job_id;
-        jobLabel.textContent = `JOB: ${activeJobId.substring(0, 8)}`;
-
-        pollInterval = setInterval(async () => {
-          try {
-            const jRes = await fetch(`/api/job/${activeJobId}`);
-            if (!jRes.ok) return;
-            const job = await jRes.json();
-            term.textContent = job.output || "[*] Running...";
-            term.scrollTop = term.scrollHeight;
-
-            if (job.status === "completed") {
-              clearInterval(pollInterval);
-              badge.textContent = `COMPLETED (exit ${job.exit_code})`;
-              badge.className = job.exit_code === 0 ? "terminal-badge completed" : "terminal-badge failed";
-            } else if (job.status === "failed") {
-              clearInterval(pollInterval);
-              badge.textContent = "FAILED";
-              badge.className = "terminal-badge failed";
-            }
-          } catch (e) {
-            console.error("Poll error:", e);
-          }
-        }, 350);
-
-      } catch (err) {
-        term.textContent += `[!] Network/Execution failure: ${err.message}\n`;
-        badge.textContent = "FAILED";
-        badge.className = "terminal-badge failed";
+    initAthenaConsole({
+      team: "red",
+      defaultTool: "map",
+      allowedExtensions: {
+        cve: [".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"]
       }
-    }
-
-    function clearTerminal() {
-      document.getElementById("terminal-body").textContent = "[*] Console cleared. Ready for next operation.\n";
-      const badge = document.getElementById("job-status-badge");
-      badge.textContent = "IDLE";
-      badge.className = "terminal-badge";
-      document.getElementById("job-id-label").textContent = "JOB: none";
-    }
-
-    function copyTerminal() {
-      const text = document.getElementById("terminal-body").textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        alert("Terminal log copied to clipboard!");
-      });
-    }
-
-    function downloadReport() {
-      const text = document.getElementById("terminal-body").textContent;
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `athena-offensive-report-${Date.now()}.txt`;
-      a.click();
-    }
-
-    const ALLOWED_EXTENSIONS = {
-      cve: [".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"]
-    };
-
-    async function uploadToolFile(toolKey, file) {
-      if (!file) return;
-      const pill = document.getElementById(`status-${toolKey}`);
-      const hidden = document.getElementById(`input-${toolKey}`);
-      const fileInput = document.getElementById(`file-${toolKey}`);
-
-      const fileName = file.name.toLowerCase();
-      const allowed = ALLOWED_EXTENSIONS[toolKey] || [];
-      const isValid = allowed.some(ext => {
-        if (ext.startsWith(".")) return fileName.endsWith(ext);
-        return fileName === ext;
-      });
-
-      if (!isValid) {
-        if (pill) {
-          pill.style.display = "flex";
-          pill.className = "file-status-pill failed";
-          pill.textContent = `❌ Rejected: '${file.name}' invalid (allowed: ${allowed.join(", ")})`;
-        }
-        if (fileInput) fileInput.value = "";
-        return;
-      }
-
-      if (pill) {
-        pill.style.display = "flex";
-        pill.className = "file-status-pill uploading";
-        pill.textContent = `⏳ Uploading ${file.name}...`;
-      }
-
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("tool", toolKey);
-
-      try {
-        const res = await fetch("/api/upload", { method: "POST", body: fd });
-        const data = await res.json();
-        const serverPath = data.server_path || data.path;
-        if (res.ok && data.status === "success" && serverPath) {
-          if (hidden) hidden.value = serverPath;
-          if (pill) {
-            pill.className = "file-status-pill ready";
-            const kb = Math.round(data.size_bytes / 1024);
-            pill.textContent = `✓ ${file.name} (${kb} KB)`;
-          }
-        } else {
-          if (pill) {
-            pill.className = "file-status-pill failed";
-            pill.textContent = `❌ ${data.error || "Upload rejected"}`;
-          }
-          if (fileInput) fileInput.value = "";
-        }
-      } catch (err) {
-        if (pill) {
-          pill.className = "file-status-pill failed";
-          pill.textContent = `❌ Error: ${err.message}`;
-        }
-        if (fileInput) fileInput.value = "";
-      }
-    }
+    });
   </script>
 </body>
 </html>

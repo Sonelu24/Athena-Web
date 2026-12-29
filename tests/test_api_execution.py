@@ -28,18 +28,23 @@ def test_tool(tool_key, args):
     print(f"  {tool_key} timed out!")
     return False
 
-tests = [
-    ('jwt', ['--demo']),
-    ('pcap', ['--demo']),
-    ('headers', ['--demo']),
-    ('ssh', ['--demo']),
-    ('breach', ['--demo']),
-    ('fim', ['--demo']),
-]
+def main():
+    tests = [
+        ('jwt', ['--demo']),
+        ('pcap', ['--demo']),
+        ('headers', ['--demo']),
+        ('ssh', ['--demo']),
+        ('breach', ['--demo']),
+        ('fim', ['--demo']),
+    ]
 
-passed = 0
-for tool, args in tests:
-    if test_tool(tool, args):
-        passed += 1
+    passed = 0
+    for tool, args in tests:
+        if test_tool(tool, args):
+            passed += 1
 
-print(f"\nAll API tests completed: {passed}/{len(tests)} passed.")
+    print(f"\nAll API tests completed: {passed}/{len(tests)} passed.")
+
+
+if __name__ == "__main__":
+    main()

@@ -7,6 +7,12 @@ __pycache__/
 uploads/*
 !uploads/.gitkeep
 
+# Local SQLite scan & audit history database
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+
 # Temporary / testing logs
 *.log
 .coverage

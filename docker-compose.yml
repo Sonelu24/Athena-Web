@@ -1,0 +1,14 @@
+services:
+  athena-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: athena-web
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

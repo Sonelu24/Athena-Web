@@ -7,12 +7,13 @@
      ██╔══██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║██╔══██║
      ██║  ██║   ██║   ██║  ██║███████╗██║ ╚████║██║  ██║
      ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
-              [ Athena Purple Team Suite v2.1 ]
+              [ Athena Purple Team Suite v2.2 ]
        -- Full-Stack Localhost SOC & Recon Platform --
 ```
 
+[![CI](https://github.com/Sonelu24/Athena-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/Sonelu24/Athena-Web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
-[![Python: 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
+[![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Stdlib)-brightgreen.svg)](#architecture)
 [![Localhost Air-Gapped](https://img.shields.io/badge/Security-Air--Gapped%20Localhost-red.svg)](#security--privacy)
 
@@ -75,8 +76,10 @@ Athena-Web separates cybersecurity operations into three specialized views:
 
 ## ⚡ Architecture & Design Principles
 
-- **Zero External Dependencies:** Built entirely with Python's built-in `http.server.ThreadingHTTPServer`, `subprocess`, `urllib`, `json`, `hashlib`, and `email.message_from_bytes`. Zero `pip install` commands required.
-- **Asynchronous Job Worker Engine:** Multi-threaded non-blocking execution engine. Subprocesses execute in isolated background threads while real-time stdout/stderr streams to the client via REST polling.
+- **Zero External Dependencies:** Built entirely with Python's built-in `http.server.ThreadingHTTPServer`, `sqlite3`, `subprocess`, `difflib`, `urllib`, `json`, `hashlib`, and `email.message_from_bytes`. Zero `pip install` commands required.
+- **Persistent SQLite History & Unified Diffs:** Stores all tool runs and chained audits locally in WAL-mode SQLite (`data/athena_history.db`), with search filtering and unified diff comparisons across runs.
+- **Real-Time SSE Streaming & Live Cancellation:** Executes tools via unbuffered `subprocess.Popen` streaming line-by-line over Server-Sent Events (`/api/job/<id>/stream`), with one-click cancellation (`POST /api/job/<id>/cancel`).
+- **One-Click Chained Audits & Print-to-PDF HTML Reports:** Chains `web`, `host`, and `purple` profiles into graded Executive HTML/Markdown/JSON reports.
 - **Strictly Localhost & Air-Gapped:** Binds strictly to `127.0.0.1:8080`. Handled incident logs, passwords, memory dumps, and captured PCAPs never transmit to external cloud services.
 - **Pure Vanilla Frontend:** Clean HTML5, CSS3, and modern Vanilla JavaScript without external frameworks, CDNs, or node_modules.
 
@@ -84,7 +87,7 @@ Athena-Web separates cybersecurity operations into three specialized views:
 
 ## 🚀 Quickstart
 
-### 1. Clone & Run
+### Option 1: Local Python (Zero Dependencies)
 ```bash
 git clone https://github.com/Sonelu24/Athena-Web.git
 cd Athena-Web
@@ -93,7 +96,17 @@ cd Athena-Web
 python app.py
 ```
 
-### 2. Access the Platform
+### Option 2: Hardened Non-Root Docker Container
+```bash
+# Using Docker Compose (binds strictly to 127.0.0.1:8080 with persistent ./data SQLite volume)
+docker compose up --build
+
+# Or build & run directly with Docker
+docker build -t athena-web .
+docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/app/data athena-web
+```
+
+### Access the Platform
 Open your browser to:
 ```
 http://127.0.0.1:8080
@@ -107,10 +120,18 @@ Athena-Web includes an air-gapped REST API for automation and script integration
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/status` | System health check, active jobs count, server uptime |
-| `GET` | `/api/tools` | Complete catalog of available Red & Blue tools and metadata |
+| `GET` | `/api/status` | System health check, SQLite job/audit counts, server time |
+| `GET` | `/api/tools` | Complete catalog of all 18 Red & Blue tools and metadata |
 | `POST` | `/api/run` | Execute a tool asynchronously (`{"tool": "jwt", "args": ["--demo"]}`) |
-| `GET` | `/api/job/<job_id>` | Poll job execution state, exit code, and captured stdout/stderr |
+| `GET` | `/api/job/<job_id>` | Poll job state, exit code, telemetry counts, and captured output |
+| `GET` | `/api/job/<job_id>/stream` | Real-time Server-Sent Events (SSE) output stream |
+| `POST` | `/api/job/<job_id>/cancel` | Terminate a running subprocess cleanly |
+| `GET` | `/api/history` | Search & list persisted SQLite scans (`?team=red\|blue&q=...`) |
+| `GET` | `/api/history/diff` | Unified diff between two historical scans (`?a=<id>&b=<id>`) |
+| `DELETE` | `/api/history/<job_id>` | Delete one history entry (or `DELETE /api/history` to clear) |
+| `POST` | `/api/audit` | Launch a chained audit (`{"profile": "web\|host\|purple", "demo": true}`) |
+| `GET` | `/api/audits` | List saved chained audits |
+| `GET` | `/api/audit/<audit_id>/report` | Serve rendered Executive HTML report (`?download=1`, `?format=md\|json`) |
 | `POST` | `/api/upload` | Multipart file upload endpoint saving artifacts to local `uploads/` sandbox |
 
 ---
