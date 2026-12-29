@@ -23,7 +23,7 @@ Featuring an enterprise Matte Obsidian aesthetic with **an animated terminal-to-
 
 > 💻 **Prefer the Command Line?** Check out [**Athena-CLI**](https://github.com/Sonelu24/Athena-CLI) - our companion terminal suite with an interactive TUI menu, 18 standalone subcommands, and native Kali Linux integration.
 
-![Athena-Web Live Demo](docs/Athenapresentation.gif)
+![Athena-Web Live Demo](docs/athena.gif)
 
 ---
 
