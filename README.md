@@ -19,7 +19,7 @@
 
 **Athena-Web** is an interactive, browser-based cybersecurity control center that unifies penetration testing, attack surface mapping, and digital forensics into a cohesive **Purple Team Platform**.
 
-Featuring a mythological cyber aesthetic with **translucent Greek Meander watermarks**, Athena-Web provides real-time asynchronous tool execution, live streaming terminal outputs, drag-and-drop forensic artifact triage, and one-click incident report downloads - **powered 100% by the Python standard library with zero external pip dependencies**.
+Featuring an enterprise Matte Obsidian aesthetic with **an animated terminal-to-shield intro sequence and bespoke 4K vector logos**, Athena-Web provides real-time asynchronous tool execution, live streaming terminal outputs, drag-and-drop forensic artifact triage, one-click chained audits, and Executive Print-to-PDF reports - **powered 100% by the Python standard library with zero external pip dependencies**.
 
 > 💻 **Prefer the Command Line?** Check out [**Athena-CLI**](https://github.com/Sonelu24/Athena-CLI) - our companion terminal suite with an interactive TUI menu, 18 standalone subcommands, and native Kali Linux integration.
 
@@ -32,15 +32,14 @@ Featuring a mythological cyber aesthetic with **translucent Greek Meander waterm
 Athena-Web separates cybersecurity operations into three specialized views:
 
 ### 1. 🟣 The Hub (`/`)
-- **Atmosphere:** Deep obsidian & dark purple gradient.
-- **Greek Meander Motif:** Translucent purple Greek key watermark across the canvas.
-- **Mission Control:** Live status indicator, module metrics (18 tools active, 0 dependencies), and split portals to enter either wing.
+- **Atmosphere:** Matte Obsidian & deep imperial purple radial backdrop with a drawn Bronze/Purple Greek key rule.
+- **Animated Intro & Branding:** Linux terminal launch sequence transitioning into the layered Shield crest and sliding `ATHENA` wordmark (with navbar **Replay**).
+- **Mission Control:** Live status badge, SQLite scan/audit counters, One-Click Chained Audit runner, and split portals to enter either wing.
 
 ![Athena Hub](docs/Athenapurple.png)
 
 ### 2. 🔴 The Offensive Wing • The Spear (`/red`)
-- **Atmosphere:** Crimson red & dark charcoal gradient.
-- **Greek Meander Motif:** Translucent crimson-red Greek meander watermark and borders.
+- **Atmosphere:** Matte Obsidian & crimson radial gradient with a searchable 9-module left rail and wide syntax-highlighted terminal.
 - **Offensive Modules:**
   - `mapper`: Web attack surface crawler & hidden endpoint discoverer.
   - `headers`: HTTP security header auditor & CORS posture scanner (Grade A+ to F).
@@ -56,8 +55,7 @@ Athena-Web separates cybersecurity operations into three specialized views:
 ![Athena Offensive Wing](docs/Athenared.png)
 
 ### 3. 🔵 The Defensive Wing • The Aegis Shield (`/blue`)
-- **Atmosphere:** Deep navy blue & night-sky black gradient.
-- **Greek Meander Motif:** Translucent electric-blue Greek meander watermark and borders.
+- **Atmosphere:** Matte Obsidian & deep navy radial gradient with a searchable 9-module left rail and wide incident response console.
 - **Defensive Modules:**
   - `ssh`: Linux auth.log & Windows security log brute-force attack triage.
   - `fim`: File Integrity Monitor with SHA-256 baselining & tamper detection.
@@ -80,7 +78,7 @@ Athena-Web separates cybersecurity operations into three specialized views:
 - **Persistent SQLite History & Unified Diffs:** Stores all tool runs and chained audits locally in WAL-mode SQLite (`data/athena_history.db`), with search filtering and unified diff comparisons across runs.
 - **Real-Time SSE Streaming & Live Cancellation:** Executes tools via unbuffered `subprocess.Popen` streaming line-by-line over Server-Sent Events (`/api/job/<id>/stream`), with one-click cancellation (`POST /api/job/<id>/cancel`).
 - **One-Click Chained Audits & Print-to-PDF HTML Reports:** Chains `web`, `host`, and `purple` profiles into graded Executive HTML/Markdown/JSON reports.
-- **Strictly Localhost & Air-Gapped:** Binds strictly to `127.0.0.1:8080`. Handled incident logs, passwords, memory dumps, and captured PCAPs never transmit to external cloud services.
+- **Strictly Localhost & Air-Gapped:** Binds strictly to `127.0.0.1:8080` by default (configurable via `--port` or `ATHENA_PORT`). Handled incident logs, passwords, memory dumps, and captured PCAPs never transmit to external cloud services.
 - **Pure Vanilla Frontend:** Clean HTML5, CSS3, and modern Vanilla JavaScript without external frameworks, CDNs, or node_modules.
 
 ---
@@ -92,7 +90,7 @@ Athena-Web separates cybersecurity operations into three specialized views:
 git clone https://github.com/Sonelu24/Athena-Web.git
 cd Athena-Web
 
-# Start the web server (binds to http://127.0.0.1:8080)
+# Start the web server (defaults to http://127.0.0.1:8080; pass --port 8081 to customize)
 python app.py
 ```
 
