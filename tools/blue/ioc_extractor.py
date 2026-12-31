@@ -67,7 +67,11 @@ VALID_TLDS = {
     "cn", "de", "uk", "fr", "nl", "ro", "eu", "us", "ca", "au", "br",
     "in", "jp", "kr", "it", "es", "ch", "se", "no", "pl", "ua", "cloud",
     "online", "site", "tech", "store", "security", "local", "onion",
+    "shop", "click", "gg", "pro", "vip", "work", "loan", "link",
+    "cfd", "sbs", "icu", "buzz", "surf", "monster", "live", "host",
 }
+
+ASN_RE = re.compile(r"\bAS(\d{1,6})\b")
 
 REG_KEY_RE = re.compile(
     r"\b(?:HKLM|HKCU|HKCR|HKU|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER)\\[A-Za-z0-9_.\-\\]+",
@@ -176,9 +180,11 @@ def extract_iocs(raw_text: str, include_private_ips: bool = True) -> dict:
         if tld in VALID_TLDS:
             domains.add(full_domain)
 
-    # 6. Cryptographic Hashes (SHA-256, SHA-1, MD5) - match longest first
-    sha256_hashes = sorted(set(re.findall(r"\b[a-fA-F0-9]{64}\b", text.lower())))
-    text_no_256 = re.sub(r"\b[a-fA-F0-9]{64}\b", " ", text.lower())
+    # 6. Cryptographic Hashes (SHA-512, SHA-256, SHA-1, MD5) - match longest first
+    sha512_hashes = sorted(set(re.findall(r"\b[a-fA-F0-9]{128}\b", text.lower())))
+    text_no_512 = re.sub(r"\b[a-fA-F0-9]{128}\b", " ", text.lower())
+    sha256_hashes = sorted(set(re.findall(r"\b[a-fA-F0-9]{64}\b", text_no_512)))
+    text_no_256 = re.sub(r"\b[a-fA-F0-9]{64}\b", " ", text_no_512)
     sha1_hashes = sorted(set(re.findall(r"\b[a-fA-F0-9]{40}\b", text_no_256)))
     text_no_1 = re.sub(r"\b[a-fA-F0-9]{40}\b", " ", text_no_256)
     md5_hashes = sorted(set(re.findall(r"\b[a-fA-F0-9]{32}\b", text_no_1)))
@@ -195,8 +201,9 @@ def extract_iocs(raw_text: str, include_private_ips: bool = True) -> dict:
     xmr_wallets = XMR_WALLET_RE.findall(text)
     crypto_wallets = sorted(set(btc_wallets + xmr_wallets))
 
-    # 9. CVEs & MITRE ATT&CK Technique IDs
+    # 9. CVEs, ASNs & MITRE ATT&CK Technique IDs
     cves = sorted({c.upper() for c in re.findall(r"\bCVE-\d{4}-\d{4,7}\b", text, flags=re.IGNORECASE)})
+    asns = sorted({f"AS{num}" for num in ASN_RE.findall(text) if int(num) > 0})
     mitre_ids = sorted({m.upper() for m in re.findall(r"\bT1\d{3}(?:\.\d{3})?\b", text, flags=re.IGNORECASE)})
 
     return {
@@ -209,11 +216,13 @@ def extract_iocs(raw_text: str, include_private_ips: bool = True) -> dict:
             "md5": md5_hashes,
             "sha1": sha1_hashes,
             "sha256": sha256_hashes,
+            "sha512": sha512_hashes,
         },
         "registry_keys": registry_keys,
         "file_paths": file_paths,
         "crypto_wallets": crypto_wallets,
         "cves": cves,
+        "asns": asns,
         "mitre_attack": mitre_ids,
     }
 
@@ -268,6 +277,8 @@ def export_stix_bundle(results: dict, stix_path: str) -> None:
         add_indicator(f"Domain {d}", f"[domain-name:value = '{d}']", "attribution")
     for e in results["emails"]:
         add_indicator(f"Email {e}", f"[email-addr:value = '{e}']", "phishing")
+    for h in results["hashes"].get("sha512", []):
+        add_indicator(f"SHA-512 {h[:12]}...", f"[file:hashes.'SHA-512' = '{h}']", "malicious-activity")
     for h in results["hashes"]["sha256"]:
         add_indicator(f"SHA-256 {h[:12]}...", f"[file:hashes.'SHA-256' = '{h}']", "malicious-activity")
     for h in results["hashes"]["sha1"]:
@@ -306,6 +317,7 @@ def print_report(results: dict, mode: str, source_label: str, enrichment: dict[s
         + len(results["file_paths"])
         + len(results["crypto_wallets"])
         + len(results["cves"])
+        + len(results.get("asns", []))
         + len(results["mitre_attack"])
     )
 
@@ -352,10 +364,12 @@ def print_report(results: dict, mode: str, source_label: str, enrichment: dict[s
             for h in hlist:
                 print(f"  • [{htype.upper():<6}] {h}")
 
-    if results["cves"] or results["mitre_attack"]:
-        print(f"\n[🎯 Vulnerability & Threat Context ({len(results['cves']) + len(results['mitre_attack'])})]")
+    if results["cves"] or results.get("asns") or results["mitre_attack"]:
+        print(f"\n[🎯 Vulnerability & Threat Context ({len(results['cves']) + len(results.get('asns', [])) + len(results['mitre_attack'])})]")
         if results["cves"]:
             print(f"  • CVEs         : {', '.join(results['cves'])}")
+        if results.get("asns"):
+            print(f"  • ASNs         : {', '.join(results['asns'])}")
         if results["mitre_attack"]:
             print(f"  • MITRE ATT&CK : {', '.join(results['mitre_attack'])}")
 
@@ -387,6 +401,8 @@ def export_results(results: dict, output_path: str, mode: str) -> None:
             rows.append({"type": f"Hash-{htype.upper()}", "value": h})
     for c in results["cves"]:
         rows.append({"type": "CVE", "value": c})
+    for a in results.get("asns", []):
+        rows.append({"type": "ASN", "value": a})
     for m in results["mitre_attack"]:
         rows.append({"type": "MITRE-ATT&CK", "value": m})
 

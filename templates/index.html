@@ -51,7 +51,7 @@
           </div>
           <div id="athena-term-logs" class="athena-term-logs">
             <div><span style="color:#a855f7;">&rsaquo;</span> Binding air-gapped socket 127.0.0.1:8080...</div>
-            <div><span style="color:#34d399;">&rsaquo;</span> Mounting SQLite WAL store &amp; 18 security modules...</div>
+            <div><span style="color:#34d399;">&rsaquo;</span> Mounting SQLite WAL store &amp; 20 security modules...</div>
           </div>
           <div id="athena-term-stamp" class="athena-term-stamp">
             <div class="athena-term-stamp-title">ATHENA ONLINE</div>
@@ -111,7 +111,7 @@
       <div class="nav-pills">
         <div class="status-pill tabular">
           <span class="status-dot"></span>
-          <span id="server-status-label">127.0.0.1:8080 &bull; 18 Modules</span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 20 Modules</span>
         </div>
         <button type="button" class="nav-icon-btn" onclick="replayAthenaIntro()" title="Replay startup sequence">
           <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -149,7 +149,7 @@
       <div class="metrics-grid">
         <div class="metric-card">
           <div>
-            <div class="metric-number">18</div>
+            <div class="metric-number">20</div>
             <div class="metric-label">Active Modules</div>
           </div>
           <div class="metric-ico">
@@ -200,7 +200,7 @@
 
       <div class="audit-controls">
         <select id="audit-profile" class="audit-select" onchange="onAuditProfileChange()">
-          <option value="web">[RED] Web Perimeter (headers - tls - takeover - cloud - map)</option>
+          <option value="web">[RED] Web Perimeter (headers - tls - takeover - cloud - portscan - map)</option>
           <option value="host">[BLUE] Host Triage (live-ir - sig-scan - fim)</option>
           <option value="purple">[PURPLE] Full Purple Showcase (Red + Blue Combined)</option>
         </select>
@@ -251,6 +251,7 @@
             <span class="tool-chip">php2shell_audit</span>
             <span class="tool-chip">takeover_hunter</span>
             <span class="tool-chip">cloud_auditor</span>
+            <span class="tool-chip">port_scanner</span>
           </div>
         </div>
         <div class="portal-action-btn">
@@ -279,6 +280,7 @@
             <span class="tool-chip">php2shell_detect</span>
             <span class="tool-chip">live_ir</span>
             <span class="tool-chip">sig_scanner</span>
+            <span class="tool-chip">weblog_hunter</span>
           </div>
         </div>
         <div class="portal-action-btn">

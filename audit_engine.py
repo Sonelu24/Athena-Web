@@ -40,18 +40,20 @@ TOOL_REGISTRY: dict[str, tuple[str, str, str]] = {
     "takeover": ("Subdomain Takeover Hunter", "red", "red/takeover_hunter.py"),
     "cloud-audit": ("Cloud Bucket Exposure Auditor", "red", "red/cloud_auditor.py"),
     "map": ("Website Crawler & Site Mapper", "red", "red/site_mapper.py"),
+    "portscan": ("Stealth Origin & Port Auditor", "red", "red/port_scanner.py"),
     "live-ir": ("Live IR Volatile Collector", "blue", "blue/live_ir.py"),
     "sig-scan": ("YARA-Style Signature Engine", "blue", "blue/sig_scanner.py"),
     "fim": ("File Integrity Monitor", "blue", "blue/fim.py"),
+    "weblog": ("Web & WAF Log Forensics Hunter", "blue", "blue/weblog_hunter.py"),
 }
 
 AUDIT_PROFILES: dict[str, dict] = {
     "web": {
         "title": "Offensive Web Perimeter Audit",
         "team": "red",
-        "description": "Chains HTTP header analysis, TLS posture, subdomain takeover, cloud bucket exposure, and attack-surface crawling.",
+        "description": "Chains HTTP header analysis, TLS posture, subdomain takeover, cloud bucket exposure, stealth port/origin audit, and crawling.",
         "default_target": "https://example.com",
-        "tools": ["headers", "tls", "takeover", "cloud-audit", "map"],
+        "tools": ["headers", "tls", "takeover", "cloud-audit", "portscan", "map"],
     },
     "host": {
         "title": "Defensive Host & Webroot Triage",
@@ -63,9 +65,9 @@ AUDIT_PROFILES: dict[str, dict] = {
     "purple": {
         "title": "Full Purple Team Combined Audit",
         "team": "purple",
-        "description": "Combined external reconnaissance + internal host threat hunting across Red and Blue wings.",
+        "description": "Combined external reconnaissance + internal host & web-log threat hunting across Red and Blue wings.",
         "default_target": "https://example.com",
-        "tools": ["headers", "takeover", "cloud-audit", "live-ir", "sig-scan"],
+        "tools": ["headers", "takeover", "cloud-audit", "portscan", "live-ir", "sig-scan", "weblog"],
     },
 }
 
@@ -167,7 +169,7 @@ def _build_tool_args(
     if demo:
         return ["--demo"]
 
-    if tool_key in ("headers", "tls", "takeover", "cloud-audit", "map"):
+    if tool_key in ("headers", "tls", "takeover", "cloud-audit", "map", "portscan"):
         url, host, keyword = _normalize_web_target(target)
         if tool_key == "headers":
             return [url]
@@ -177,6 +179,8 @@ def _build_tool_args(
             return [host, "--deep-dns", "--timeout", "3.5"]
         if tool_key == "cloud-audit":
             return [keyword, "--timeout", "3.5"]
+        if tool_key == "portscan":
+            return [host, "--mode", "passive", "--origin", "--timeout", "2.5"]
         if tool_key == "map":
             return [url, "-m", "15"]
 

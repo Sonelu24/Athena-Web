@@ -144,7 +144,7 @@ class TestPhase1WebAPI(unittest.TestCase):
         st, body = self._request("GET", "/api/status")
         self.assertEqual(st, 200)
         self.assertEqual(body["version"], "2.2")
-        self.assertEqual(body["tools_count"], 18)
+        self.assertEqual(body["tools_count"], 20)
 
     def test_02_sse_streaming_and_persistence(self):
         st, run_res = self._request("POST", "/api/run", {"tool": "sig-scan", "args": ["--demo"]})

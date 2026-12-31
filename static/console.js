@@ -472,14 +472,14 @@
     if (!stack) return;
     const isFocus = stack.classList.toggle("focus-mode");
     if (btn) {
-      btn.textContent = isFocus ? "Show All 9 Modules" : "Focus Active Module";
+      btn.textContent = isFocus ? "Show All 10 Modules" : "Focus Active Module";
     }
   }
 
   function syncDynamicStatusLabel() {
     const el = document.getElementById("server-status-label");
     if (el && window.location && window.location.host) {
-      el.textContent = `${window.location.host} • 18 Modules`;
+      el.textContent = `${window.location.host} • 20 Modules`;
     }
   }
 

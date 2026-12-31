@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 from email import message_from_bytes, policy
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import parseaddr, parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
@@ -45,6 +45,8 @@ DANGEROUS_EXT = {
     ".exe", ".scr", ".js", ".vbs", ".bat", ".cmd", ".hta", ".ps1", ".com", ".pif",
     ".iso", ".img", ".lnk", ".jar", ".msi", ".docm", ".xlsm", ".vhd", ".wsf",
 }
+HTML_SMUGGLING_EXT = {".svg", ".html", ".htm", ".mhtml", ".shtml", ".xhtml"}
+ARCHIVE_EXT = {".zip", ".rar", ".7z", ".gz", ".tar", ".cab"}
 DOUBLE_EXT_RE = re.compile(
     r"\.(pdf|docx?|xlsx?|txt|jpe?g|png|zip)\.(exe|scr|js|vbs|bat|cmd|hta|com|pif|lnk|ps1)$", re.I
 )
@@ -323,10 +325,50 @@ def check_attachments(attachments: list[tuple[str, bytes]]) -> tuple[list[tuple[
             findings.append(("FAIL", f"Double extension (disguised executable): {name}", 35))
         elif any(lower.endswith(ext) for ext in DANGEROUS_EXT):
             findings.append(("FAIL", f"Dangerous attachment extension: {name}", 25))
+        elif any(lower.endswith(ext) for ext in HTML_SMUGGLING_EXT):
+            body_low = data.decode("utf-8", errors="ignore").lower()
+            has_smuggle = any(tok in body_low for tok in ("<script", "atob(", "blob(", "window.location", "msSaveOrOpenBlob".lower()))
+            pts = 35 if has_smuggle else 25
+            note = "active JS/HTML smuggling payload inside" if has_smuggle else "HTML/SVG smuggling vector"
+            findings.append(("FAIL", f"Suspicious {note} attachment: {name}", pts))
+        elif any(lower.endswith(ext) for ext in ARCHIVE_EXT):
+            findings.append(("WARN", f"Compressed archive attachment (inspect inner payload safely): {name}", 12))
         else:
             findings.append(("INFO", f"Attachment: {name} ({len(data)} bytes)", 0))
         findings.append(("INFO", f"  SHA-256: {sha}", 0))
     return findings, att_iocs
+
+
+def check_received_hops(msg) -> list[tuple[str, str, int]]:
+    """Inspects Received: relay headers for time-skew anomalies, spoofed hops, and excessive relays."""
+    received_hdrs = msg.get_all("Received") or []
+    if not received_hdrs:
+        return [("INFO", "No Received: relay headers present", 0)]
+
+    findings: list[tuple[str, str, int]] = []
+    hop_times: list[float] = []
+    for hdr in received_hdrs:
+        s = str(hdr)
+        if ";" in s:
+            date_part = s.rsplit(";", 1)[-1].strip()
+            try:
+                dt = parsedate_to_datetime(date_part)
+                if dt is not None:
+                    hop_times.append(dt.timestamp())
+            except Exception:
+                pass
+
+    if len(received_hdrs) > 8:
+        findings.append(("WARN", f"Excessive SMTP relay chain ({len(received_hdrs)} hops)", 10))
+
+    # Received headers are newest-first: hop_times[i] should generally be >= hop_times[i+1]
+    for i in range(len(hop_times) - 1):
+        skew = hop_times[i + 1] - hop_times[i]
+        if skew > 600:  # Older hop claims >10 min in the future relative to receiving relay
+            findings.append(("WARN", f"Received header timestamp anomaly ({int(skew // 60)}m negative relay skew - possible forged hop)", 12))
+            break
+
+    return findings
 
 
 def check_language(subject: str, plain: str, html: str) -> list[tuple[str, str, int]]:
@@ -448,6 +490,7 @@ def analyze(
 
     score = 0
     score += print_section("Authentication (SPF / DKIM / DMARC)", check_auth(msg))
+    score += print_section("SMTP Relay & Received Hop Analysis", check_received_hops(msg))
     score += print_section("Sender & PSL Registered-Domain Checks", check_sender(msg))
     score += print_section(f"Links & HTML Heuristics ({len(urls)} URLs)", link_findings)
     score += print_section(f"Attachments ({len(attachments)} found)", att_findings)

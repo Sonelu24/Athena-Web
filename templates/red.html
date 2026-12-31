@@ -20,7 +20,7 @@
       <div class="nav-pills">
         <div class="status-pill tabular" style="border-color: var(--red-border); background: var(--red-soft); color: var(--red-400);">
           <span class="status-dot" style="background: var(--red-500); box-shadow: 0 0 8px rgba(239,68,68,0.7);"></span>
-          <span id="server-status-label">127.0.0.1:8080 &bull; 9 Red Modules</span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 10 Red Modules</span>
         </div>
         <a href="/" class="nav-link-btn btn-hub">
           <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -47,13 +47,13 @@
         <div class="workbench-summary">Select an offensive module from the left rail to configure parameters or run live demo telemetry.</div>
       </div>
       <div class="workbench-view-actions">
-        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 9 Modules</button>
+        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 10 Modules</button>
       </div>
     </div>
 
     <div class="workbench-grid">
 
-      <!-- Left Rail: 9 Offensive Modules -->
+      <!-- Left Rail: 10 Offensive Modules -->
       <aside class="tool-rail">
         <input type="text" class="tool-rail-search" placeholder="Filter Red modules..." oninput="filterWorkbenchTools(this.value)">
         <div class="tool-rail-list">
@@ -119,6 +119,13 @@
               <span class="rail-item-name">Cloud Bucket Auditor</span>
             </span>
             <span class="rail-item-key">cloud</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="portscan" onclick="selectWorkbenchTool('portscan')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+              <span class="rail-item-name">Stealth Port &amp; Origin Auditor</span>
+            </span>
+            <span class="rail-item-key">portscan</span>
           </button>
         </div>
       </aside>
@@ -296,6 +303,24 @@
             </div>
           </div>
 
+          <div class="tool-card" data-tool="portscan">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--red-400);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+                <span>Stealth Origin &amp; Port Auditor</span>
+              </span>
+              <span class="tool-key-badge">portscan</span>
+            </div>
+            <div class="tool-card-desc">
+              3-stage behind-WAF origin unmasking, IPv4/IPv6 passive discovery, adaptive Whisper timing, tarpit detection, and read-only protocol checks (Redis, Docker, MongoDB, ES, SSH, MySQL).
+            </div>
+            <div class="tool-controls">
+              <input type="text" id="input-portscan" class="tool-input" placeholder="example.com --mode passive --origin" value="example.com --mode passive --origin">
+              <button type="button" class="btn-exec" onclick="runTool('portscan', document.getElementById('input-portscan').value)">Audit Ports</button>
+              <button type="button" class="btn-demo" onclick="runTool('portscan', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
         </div>
 
         <!-- Wide Real-Time Telemetry Terminal -->
@@ -369,7 +394,7 @@
       team: "red",
       defaultTool: "map",
       allowedExtensions: {
-        cve: [".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"]
+        cve: [".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req", ".mod"]
       }
     });
   </script>

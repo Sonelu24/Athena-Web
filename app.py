@@ -118,6 +118,14 @@ TOOLS_CATALOG = {
         "syntax": "<file|dir> [-r custom.yar]",
         "example": "/var/www/html --ext .php,.sh",
     },
+    "weblog": {
+        "name": "Web & WAF Log Forensics Hunter",
+        "team": "blue",
+        "script": "blue/weblog_hunter.py",
+        "desc": "Multi-format Apache/Nginx/JSON/IIS/.gz log hunter for evasion-decoded SQLi, LFI, SSRF, C2 beacons & exfil spikes",
+        "syntax": "<access.log|.gz|dir>",
+        "example": "access.log --export-blocklist deny.conf",
+    },
     # 🔴 Red Team (Offense)
     "map": {
         "name": "Website Crawler & Site Mapper",
@@ -191,6 +199,14 @@ TOOLS_CATALOG = {
         "syntax": "<keyword> [-p s3,gcp,azure]",
         "example": "example-corp -p s3,gcp,azure",
     },
+    "portscan": {
+        "name": "Stealth Origin & Port Auditor",
+        "team": "red",
+        "script": "red/port_scanner.py",
+        "desc": "3-stage WAF origin unmasking, IPv4/v6 passive discovery, Whisper timing & safe protocol exposure checks",
+        "syntax": "<target> [--mode passive|whisper|fast]",
+        "example": "example.com --mode passive --origin",
+    },
 }
 
 # Aliases to guarantee web/CLI naming compatibility
@@ -230,6 +246,12 @@ TOOL_ALIASES = {
     "jwt_auditor": "jwt",
     "tls_inspector": "tls",
     "breach_checker": "breach",
+    "port_scanner": "portscan",
+    "ports": "portscan",
+    "stealthscan": "portscan",
+    "weblog_hunter": "weblog",
+    "access_log": "weblog",
+    "waf-log": "weblog",
 }
 
 # Strict whitelist of allowed file extensions per tool to prevent invalid artifact uploads
@@ -237,14 +259,15 @@ TOOL_ALLOWED_EXTENSIONS = {
     # Blue Team
     "phish": {".eml", ".msg", ".mbox", ".txt"},
     "pcap": {".pcap", ".pcapng", ".cap"},
-    "ssh": {".log", ".txt"},
+    "ssh": {".log", ".txt", ".gz"},
     "fim": {".json", ".txt", ".db", ".hash", ".baseline"},
     "triage": {".exe", ".dll", ".sys", ".elf", ".bin", ".so", ".sh", ".ps1", ".bat", ".cmd", ".vbs", ".py", ".apk", ".msi", ".scr", ".com"},
     "ioc": {".txt", ".log", ".csv", ".json", ".eml", ".md"},
     "php2shell-detect": {".log", ".txt", ".php", ".phtml", ".php3", ".php4", ".php5", ".htaccess"},
     "sig-scan": {".php", ".phtml", ".jsp", ".aspx", ".asp", ".ps1", ".sh", ".bat", ".cmd", ".py", ".js", ".html", ".txt", ".log", ".exe", ".dll", ".elf", ".bin", ".yar", ".yara"},
+    "weblog": {".log", ".txt", ".gz", ".json", ".jsonl"},
     # Red Team
-    "cve": {".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req"},
+    "cve": {".txt", ".json", ".xml", ".lock", ".toml", ".pip", ".req", ".mod"},
 }
 
 # In-memory asynchronous job manager + persistent SQLite history store
@@ -1295,7 +1318,7 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
 [*] Mode           : Localhost Air-Gapped (Zero Cloud Data Leaks)
 [*] Multi-Threading: Active (ThreadingHTTPServer)
 [*] Persistence    : SQLite WAL ({store.db_path})
-[*] Tools Loaded   : {len(TOOLS_CATALOG)} (9 Defensive + 9 Offensive)
+[*] Tools Loaded   : {len(TOOLS_CATALOG)} (10 Defensive + 10 Offensive)
 
 Press Ctrl+C to stop the server.
 """

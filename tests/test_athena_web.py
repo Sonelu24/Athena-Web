@@ -164,14 +164,14 @@ class TestAthenaWebIntegration(unittest.TestCase):
         self.assertIn("workbench-grid", red_html)
         self.assertIn("workbench-grid", blue_html)
 
-    def test_02_catalog_18_tools_and_scripts_exist(self):
+    def test_02_catalog_20_tools_and_scripts_exist(self):
         st, tools = self._json_req("GET", "/api/tools")
         self.assertEqual(st, 200)
-        self.assertEqual(len(tools), 18)
+        self.assertEqual(len(tools), 20)
         red = [k for k, v in tools.items() if v["team"] == "red"]
         blue = [k for k, v in tools.items() if v["team"] == "blue"]
-        self.assertEqual(len(red), 9)
-        self.assertEqual(len(blue), 9)
+        self.assertEqual(len(red), 10)
+        self.assertEqual(len(blue), 10)
 
         for key, meta in tools.items():
             script_path = app.TOOLS_DIR / meta["script"]
@@ -200,7 +200,9 @@ class TestAthenaWebIntegration(unittest.TestCase):
             ("pcap", "capture.pcap", b"\xd4\xc3\xb2\xa1\x02\x00\x04\x00" + b"\x00" * 16),
             ("phishing", "alert.eml", b"From: attacker@example.com\r\nSubject: Test\r\n\r\nBody"),
             ("cve", "requirements.txt", b"flask==2.0.1\nrequests==2.25.1\n"),
+            ("cve", "go.mod", b"module example.com/app\nrequire golang.org/x/net v0.10.0\n"),
             ("sig-scan", "upload.php", b"<?php echo 'ok'; ?>"),
+            ("weblog", "access.log", b'198.51.100.1 - - [31/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 120 "-" "curl/8.0"\n'),
         ]:
             with self.subTest(accept=(tool, fname)):
                 st, res = self._upload(tool, fname, content)
@@ -233,10 +235,10 @@ class TestAthenaWebIntegration(unittest.TestCase):
         self.assertTrue(diff_res["has_changes"])
         self.assertGreater(diff_res["added_lines"], 0)
 
-    def test_05_all_18_tools_web_demo_execution(self):
+    def test_05_all_20_tools_web_demo_execution(self):
         st, tools = self._json_req("GET", "/api/tools")
         self.assertEqual(st, 200)
-        self.assertEqual(len(tools), 18)
+        self.assertEqual(len(tools), 20)
 
         for key in tools:
             with self.subTest(tool=key):
@@ -278,16 +280,16 @@ class TestAthenaWebIntegration(unittest.TestCase):
 
         st_st, status_data = self._json_req("GET", "/api/status")
         self.assertEqual(st_st, 200)
-        self.assertEqual(status_data["tools_count"], 18)
-        self.assertGreaterEqual(status_data["total_jobs"], 18)
+        self.assertEqual(status_data["tools_count"], 20)
+        self.assertGreaterEqual(status_data["total_jobs"], 20)
         self.assertGreaterEqual(status_data["total_audits"], 1)
 
         st_red, hist_red = self._json_req("GET", "/api/history?team=red&limit=30")
         st_blue, hist_blue = self._json_req("GET", "/api/history?team=blue&limit=30")
         self.assertEqual(st_red, 200)
         self.assertEqual(st_blue, 200)
-        self.assertGreaterEqual(hist_red["count"], 9)
-        self.assertGreaterEqual(hist_blue["count"], 9)
+        self.assertGreaterEqual(hist_red["count"], 10)
+        self.assertGreaterEqual(hist_blue["count"], 10)
 
 
 if __name__ == "__main__":

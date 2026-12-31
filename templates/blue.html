@@ -20,7 +20,7 @@
       <div class="nav-pills">
         <div class="status-pill tabular" style="border-color: var(--blue-border); background: var(--blue-soft); color: var(--blue-400);">
           <span class="status-dot" style="background: var(--blue-500); box-shadow: 0 0 8px rgba(56,189,248,0.7);"></span>
-          <span id="server-status-label">127.0.0.1:8080 &bull; 9 Blue Modules</span>
+          <span id="server-status-label">127.0.0.1:8080 &bull; 10 Blue Modules</span>
         </div>
         <a href="/" class="nav-link-btn btn-hub">
           <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -47,13 +47,13 @@
         <div class="workbench-summary">Upload local artifacts or select any defensive module from the rail to run air-gapped triage.</div>
       </div>
       <div class="workbench-view-actions">
-        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 9 Modules</button>
+        <button id="btn-toggle-view-mode" type="button" class="nav-icon-btn" onclick="toggleAllModulesView()">Show All 10 Modules</button>
       </div>
     </div>
 
     <div class="workbench-grid">
 
-      <!-- Left Rail: 9 Defensive Modules -->
+      <!-- Left Rail: 10 Defensive Modules -->
       <aside class="tool-rail">
         <input type="text" class="tool-rail-search" placeholder="Filter Blue modules..." oninput="filterWorkbenchTools(this.value)">
         <div class="tool-rail-list">
@@ -119,6 +119,13 @@
               <span class="rail-item-name">YARA Signature Engine</span>
             </span>
             <span class="rail-item-key">sig-scan</span>
+          </button>
+          <button type="button" class="tool-rail-item" data-tool="weblog" onclick="selectWorkbenchTool('weblog')">
+            <span class="rail-item-left">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              <span class="rail-item-name">Web &amp; WAF Log Hunter</span>
+            </span>
+            <span class="rail-item-key">weblog</span>
           </button>
         </div>
       </aside>
@@ -338,6 +345,30 @@
             </div>
           </div>
 
+          <div class="tool-card" data-tool="weblog">
+            <div class="tool-card-head">
+              <span class="tool-card-title">
+                <svg class="svg-ico" style="color:var(--blue-400);" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                <span>Web &amp; WAF Log Forensics Hunter</span>
+              </span>
+              <span class="tool-key-badge">weblog</span>
+            </div>
+            <div class="tool-card-desc">
+              Multi-format Apache, Nginx, JSON, IIS W3C, ModSecurity, and rotated .gz log analyzer with multi-pass evasion decoding, exfiltration spike detection, and webshell C2 beacon hunting.
+            </div>
+            <div class="tool-controls">
+              <input type="file" id="file-weblog" accept=".log,.txt,.gz,.json,.jsonl" style="display: none;" onchange="uploadToolFile('weblog', this.files[0])">
+              <button type="button" class="btn-upload" onclick="document.getElementById('file-weblog').click()">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Log</span>
+              </button>
+              <input type="hidden" id="input-weblog" value="access.log">
+              <div id="status-weblog" class="file-status-pill">access.log (upload or demo)</div>
+              <button type="button" class="btn-exec" onclick="runTool('weblog', [document.getElementById('input-weblog').value])">Hunt Logs</button>
+              <button type="button" class="btn-demo" onclick="runTool('weblog', ['--demo'])">Demo</button>
+            </div>
+          </div>
+
         </div>
 
         <!-- Wide Real-Time Telemetry Terminal -->
@@ -411,14 +442,15 @@
       team: "blue",
       defaultTool: "ssh",
       allowedExtensions: {
-        ssh: [".log", ".txt", "auth.log", "syslog", "secure"],
+        ssh: [".log", ".txt", ".gz", "auth.log", "syslog", "secure"],
         fim: [".json", ".txt", ".db", ".baseline", ".hash"],
         phishing: [".eml", ".msg", ".mbox", ".txt"],
         pcap: [".pcap", ".pcapng", ".cap"],
         malware: [".exe", ".dll", ".sys", ".elf", ".bin", ".so", ".sh", ".ps1", ".bat", ".cmd", ".vbs", ".py", ".apk", ".msi", ".scr", ".com"],
         ioc: [".txt", ".log", ".csv", ".json", ".eml", ".md"],
         "php2shell-detect": [".log", ".txt", ".php", ".phtml", ".php3", ".php4", ".php5", ".htaccess"],
-        "sig-scan": [".php", ".phtml", ".jsp", ".aspx", ".asp", ".ps1", ".sh", ".bat", ".cmd", ".py", ".js", ".html", ".txt", ".log", ".exe", ".dll", ".elf", ".bin", ".yar", ".yara"]
+        "sig-scan": [".php", ".phtml", ".jsp", ".aspx", ".asp", ".ps1", ".sh", ".bat", ".cmd", ".py", ".js", ".html", ".txt", ".log", ".exe", ".dll", ".elf", ".bin", ".yar", ".yara"],
+        weblog: [".log", ".txt", ".gz", ".json", ".jsonl"]
       }
     });
   </script>

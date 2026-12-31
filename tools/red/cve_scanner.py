@@ -182,6 +182,91 @@ def parse_package_lock_json(text: str) -> list[tuple[str, str, str]]:
     return deps
 
 
+def parse_go_mod(text: str) -> list[tuple[str, str, str]]:
+    """Extracts pinned Go module versions from go.mod (both single-line and require (...) blocks)."""
+    deps = []
+    seen = set()
+    in_block = False
+    for raw in text.splitlines():
+        line = raw.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("require ("):
+            in_block = True
+            continue
+        if in_block and line == ")":
+            in_block = False
+            continue
+        body = line[len("require "):].strip() if line.startswith("require ") and not in_block else (line if in_block else "")
+        if not body:
+            continue
+        parts = body.split()
+        if len(parts) >= 2 and parts[1].startswith("v"):
+            mod, ver = parts[0], parts[1].lstrip("v")
+            if (mod, ver) not in seen:
+                seen.add((mod, ver))
+                deps.append(("Go", mod, ver))
+    return deps
+
+
+def parse_cargo_lock(text: str) -> list[tuple[str, str, str]]:
+    """Extracts Rust crate versions from Cargo.lock [[package]] blocks."""
+    deps = []
+    seen = set()
+    for block in text.split("[[package]]")[1:]:
+        nm = re.search(r'^\s*name\s*=\s*"([^"]+)"', block, re.M)
+        vm = re.search(r'^\s*version\s*=\s*"([^"]+)"', block, re.M)
+        if nm and vm:
+            key = (nm.group(1), vm.group(1))
+            if key not in seen:
+                seen.add(key)
+                deps.append(("crates.io", key[0], key[1]))
+    return deps
+
+
+def parse_composer_lock(text: str) -> list[tuple[str, str, str]]:
+    """Extracts PHP Packagist packages from composer.lock."""
+    data = json.loads(text)
+    deps = []
+    seen = set()
+    for section in ("packages", "packages-dev"):
+        for pkg in data.get(section) or []:
+            name = pkg.get("name")
+            ver = str(pkg.get("version", "")).lstrip("v")
+            if name and ver and (name, ver) not in seen:
+                seen.add((name, ver))
+                deps.append(("Packagist", name, ver))
+    return deps
+
+
+def parse_yarn_lock(text: str) -> list[tuple[str, str, str]]:
+    """Extracts pinned npm packages from yarn.lock (v1 format)."""
+    deps = []
+    seen = set()
+    cur_pkg = None
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if not raw.startswith(" ") and raw.rstrip().endswith(":"):
+            header = raw.rstrip(":").split(",", 1)[0].strip().strip('"').strip("'")
+            if header.startswith("@"):
+                at_idx = header.find("@", 1)
+                cur_pkg = header[:at_idx] if at_idx > 0 else None
+            elif "@" in header:
+                cur_pkg = header.rsplit("@", 1)[0]
+            else:
+                cur_pkg = None
+        elif cur_pkg and raw.lstrip().startswith("version"):
+            vm = re.search(r'version(?:\s+|:)\s*"?([0-9][A-Za-z0-9_.+-]*)"?', raw)
+            if vm:
+                ver = vm.group(1)
+                if (cur_pkg, ver) not in seen:
+                    seen.add((cur_pkg, ver))
+                    deps.append(("npm", cur_pkg, ver))
+                cur_pkg = None
+    return deps
+
+
 def read_manifest_text(path: Path) -> str:
     raw = path.read_bytes()
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
@@ -196,12 +281,20 @@ def parse_manifest_file(path: Path) -> list[tuple[str, str, str]]:
         return parse_package_lock_json(text)
     if name == "package.json":
         return parse_package_json(text)
+    if name == "yarn.lock":
+        return parse_yarn_lock(text)
     if name == "pipfile.lock":
         return parse_pipfile_lock(text)
     if name == "poetry.lock":
         return parse_poetry_lock(text)
     if name == "pyproject.toml":
         return parse_pyproject_toml(text)
+    if name == "go.mod":
+        return parse_go_mod(text)
+    if name == "cargo.lock":
+        return parse_cargo_lock(text)
+    if name == "composer.lock":
+        return parse_composer_lock(text)
     return parse_requirements(text)
 
 
@@ -443,12 +536,12 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(
-        description="Scan Python & Node.js dependency manifests/lockfiles for known CVEs via OSV.dev."
+        description="Scan Python, Node.js, Go, Rust & PHP dependency manifests/lockfiles for known CVEs via OSV.dev."
     )
     parser.add_argument(
         "manifest",
         nargs="?",
-        help="Path to requirements.txt, pyproject.toml, Pipfile.lock, poetry.lock, package.json, or package-lock.json",
+        help="Path to requirements.txt, pyproject.toml, Pipfile.lock, poetry.lock, package.json, package-lock.json, yarn.lock, go.mod, Cargo.lock, or composer.lock",
     )
     parser.add_argument(
         "--min-severity",

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Web Security Header Scanner v2.0 (Red Team - HTTP Hardening, CORS & TLS Auditor)
+Web Security Header Scanner v3.0 (Red Team - HTTP Hardening, CSP, CORS & TLS Auditor)
 
-Audits a website's HTTP security posture in a single pass:
+Audits a website's HTTP security posture in a single pass (single URL or concurrent batch -i):
   1. Protective Security Headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options,
-     Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy)
-  2. HSTS Preload Eligibility Audit (max-age >= 31536000, includeSubDomains, preload)
-  3. Active CORS Misconfiguration Probe (tests Origin reflection & Allow-Credentials)
-  4. Inline TLS Protocol Version & Certificate Expiry Inspection (for HTTPS targets)
-  5. Server Version Leakage & Cookie Security Flags (Secure, HttpOnly, SameSite)
-  6. JSON & Styled Dark-Mode HTML Assessment Report Export (-o report.json / .html)
+     Referrer-Policy, Permissions-Policy) + Cross-Origin Isolation Headers (COOP, COEP, CORP)
+  2. Deep Content-Security-Policy (CSP) Directive Analysis ('unsafe-inline', 'unsafe-eval',
+     wildcards '*', insecure 'http:'/'data:' script origins, missing 'frame-ancestors'/'base-uri')
+  3. HSTS Preload Eligibility Audit (max-age >= 31536000, includeSubDomains, preload)
+  4. 3-Vector Active CORS Misconfiguration Probe (arbitrary origin, 'Origin: null' bypass,
+     and domain-prefix reflection 'https://<host>.evil-cors.example.com')
+  5. HTTP -> HTTPS Redirect Enforcement & Inline TLS Protocol / Cert Expiry Check
+  6. Server Version Leakage, Cookie Flags (Secure/HttpOnly/SameSite), Grade A+..F,
+     and JSON / Styled Dark-Mode HTML Report Export (-o)
 
 OWASP Top 10: A05:2021 (Security Misconfiguration), A02:2021 (Cryptographic Failures)
+MITRE ATT&CK: T1595.002 (Vulnerability Scanning), T1592 (Gather Victim Host Information)
 Uses only the Python standard library.
 """
 
@@ -19,13 +24,16 @@ import argparse
 import html as html_lib
 import http.server
 import json
+import os
 import re
 import socket
 import ssl
 import sys
+import tempfile
 import threading
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -33,43 +41,49 @@ from urllib.parse import urlparse
 CANARY_ORIGIN = "https://evil-cors-probe.example.com"
 
 SECURITY_HEADERS = {
-    "Strict-Transport-Security": (20, "forces HTTPS, protects against SSL stripping"),
-    "Content-Security-Policy": (25, "mitigates XSS and data injection"),
-    "X-Frame-Options": (15, "prevents clickjacking"),
+    "Strict-Transport-Security": (18, "forces HTTPS, protects against SSL stripping"),
+    "Content-Security-Policy": (22, "mitigates XSS and data injection"),
+    "X-Frame-Options": (12, "prevents clickjacking"),
     "X-Content-Type-Options": (10, "stops MIME-type sniffing"),
     "Referrer-Policy": (10, "limits referrer data leakage"),
     "Permissions-Policy": (10, "restricts browser features (camera, mic, ...)"),
+    "Cross-Origin-Opener-Policy": (4, "isolates browsing context against Spectre/XS-Leaks"),
+    "Cross-Origin-Resource-Policy": (4, "prevents unauthorized cross-origin resource reads"),
+}
+OPTIONAL_ISOLATION_HEADERS = {
+    "Cross-Origin-Embedder-Policy": "enables crossOriginIsolated SharedArrayBuffer protection",
 }
 HTTPS_POINTS = 10
 LEAKY_HEADERS = ["Server", "X-Powered-By", "X-AspNet-Version", "X-AspNetMvc-Version", "X-Generator"]
 PENALTY = 5
 
 
-def fetch_with_cors_probe(url: str):
-    """Return (final_url, status_code, headers) while sending a canary Origin header."""
-    request = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "SecurityHeaderScanner/2.0",
-            "Origin": CANARY_ORIGIN,
-        },
-    )
+def _fetch_headers_with_origin(url: str, origin: str | None, timeout: float = 10.0):
+    """Returns (final_url, status_code, headers) for a single GET with optional Origin header."""
+    req_headers = {"User-Agent": "SecurityHeaderScanner/3.0"}
+    if origin is not None:
+        req_headers["Origin"] = origin
+    request = urllib.request.Request(url, headers=req_headers)
     try:
-        resp = urllib.request.urlopen(request, timeout=10)
+        resp = urllib.request.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError as e:
         resp = e
     except urllib.error.URLError as e:
-        # Fall back to unverified SSL context if target uses self-signed or AIA-only cert
         if "CERTIFICATE_VERIFY_FAILED" in str(e):
             unverified_ctx = ssl._create_unverified_context()
             try:
-                resp = urllib.request.urlopen(request, timeout=10, context=unverified_ctx)
+                resp = urllib.request.urlopen(request, timeout=timeout, context=unverified_ctx)
             except urllib.error.HTTPError as he:
                 resp = he
         else:
             raise e
     with resp:
         return resp.geturl(), resp.getcode(), resp.headers
+
+
+def fetch_with_cors_probe(url: str):
+    """Return (final_url, status_code, headers) while sending the primary canary Origin header."""
+    return _fetch_headers_with_origin(url, CANARY_ORIGIN)
 
 
 def inspect_tls_inline(url: str) -> dict | None:
@@ -91,10 +105,8 @@ def inspect_tls_inline(url: str) -> dict | None:
                     cert = tls.getpeercert() or {}
                     not_after = cert.get("notAfter")
                     if not not_after:
-                        # Extract from binary DER if unverified
                         der = tls.getpeercert(binary_form=True)
                         if der and hasattr(ssl, "_ssl") and hasattr(ssl._ssl, "_test_decode_cert"):
-                            import tempfile, os
                             tmp = None
                             try:
                                 with tempfile.NamedTemporaryFile("w", encoding="ascii", suffix=".pem", delete=False) as tf:
@@ -104,8 +116,10 @@ def inspect_tls_inline(url: str) -> dict | None:
                                 not_after = dec.get("notAfter")
                             finally:
                                 if tmp and os.path.exists(tmp):
-                                    try: os.unlink(tmp)
-                                    except OSError: pass
+                                    try:
+                                        os.unlink(tmp)
+                                    except OSError:
+                                        pass
                     days_left = None
                     if not_after:
                         exp_dt = datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
@@ -116,6 +130,43 @@ def inspect_tls_inline(url: str) -> dict | None:
         except Exception:
             return None
     return None
+
+
+def audit_csp(csp_val: str | None) -> tuple[list[tuple[str, str]], int]:
+    """Deeply parses CSP directives for weak sources, wildcards, and missing protections."""
+    if not csp_val:
+        return [], 0
+    directives: dict[str, list[str]] = {}
+    for raw_dir in csp_val.split(";"):
+        parts = raw_dir.strip().split()
+        if parts:
+            directives[parts[0].lower()] = [tok.lower() for tok in parts[1:]]
+
+    issues: list[tuple[str, str]] = []
+    penalty = 0
+    script_src = directives.get("script-src", directives.get("default-src", []))
+    default_src = directives.get("default-src", [])
+
+    if "'unsafe-inline'" in script_src or "'unsafe-eval'" in script_src:
+        issues.append(("WARN", "CSP script-src/default-src permits 'unsafe-inline' or 'unsafe-eval' (-5)"))
+        penalty += 5
+    if "*" in script_src or "*" in default_src:
+        issues.append(("FAIL", "CSP uses wildcard '*' in script-src/default-src, defeating XSS containment (-8)"))
+        penalty += 8
+    if any(tok == "http:" or tok.startswith("http://") for tok in script_src):
+        issues.append(("WARN", "CSP permits plaintext 'http:' script sources (-4)"))
+        penalty += 4
+    if "data:" in script_src:
+        issues.append(("WARN", "CSP permits 'data:' URI script execution (-4)"))
+        penalty += 4
+    if "frame-ancestors" not in directives:
+        issues.append(("INFO", "CSP omits 'frame-ancestors' directive (modern clickjacking defense)"))
+    if "base-uri" not in directives:
+        issues.append(("INFO", "CSP omits 'base-uri' directive (base tag injection protection)"))
+    if "object-src" not in directives and "'none'" not in default_src:
+        issues.append(("INFO", "CSP omits \"object-src 'none'\" plugin restriction"))
+
+    return issues, min(penalty, 15)
 
 
 def audit_hsts_preload(hsts_val: str | None) -> tuple[str, str]:
@@ -137,20 +188,20 @@ def audit_hsts_preload(hsts_val: str | None) -> tuple[str, str]:
     return "WARN", "HSTS present, but not preload-ready: " + ", ".join(missing)
 
 
-def audit_cors(headers) -> tuple[str, str, int]:
-    """Evaluates Access-Control-Allow-Origin & Allow-Credentials response to canary Origin."""
+def audit_cors(headers, tested_origin: str = CANARY_ORIGIN) -> tuple[str, str, int]:
+    """Evaluates Access-Control-Allow-Origin & Allow-Credentials response to a tested Origin."""
     acao = (headers.get("Access-Control-Allow-Origin") or "").strip()
     acac = (headers.get("Access-Control-Allow-Credentials") or "").strip().lower() == "true"
     if not acao:
         return "PASS", "Restricted (no permissive Access-Control-Allow-Origin exposed)", 0
-    if acao == CANARY_ORIGIN and acac:
+    if acao == tested_origin and acac:
         return (
             "FAIL",
-            f"CRITICAL CORS Misconfiguration: reflects arbitrary Origin ({CANARY_ORIGIN}) with Allow-Credentials: true",
+            f"CRITICAL CORS Misconfiguration: reflects Origin ({tested_origin}) with Allow-Credentials: true",
             15,
         )
-    if acao == CANARY_ORIGIN:
-        return "WARN", f"Reflects arbitrary Origin ({CANARY_ORIGIN}) in Access-Control-Allow-Origin", 10
+    if acao == tested_origin:
+        return "WARN", f"Reflects arbitrary/untrusted Origin ({tested_origin}) in Access-Control-Allow-Origin", 10
     if acao == "*" and acac:
         return "FAIL", "Wildcard Access-Control-Allow-Origin: * combined with Allow-Credentials: true", 15
     if acao == "*":
@@ -158,7 +209,42 @@ def audit_cors(headers) -> tuple[str, str, int]:
     return "PASS", f"Access-Control-Allow-Origin restricted to {acao}", 0
 
 
-def grade(score: int) -> str:
+def audit_cors_matrix(url: str, primary_headers) -> tuple[str, str, int, list[dict]]:
+    """Tests 3 CORS vectors: arbitrary origin, 'Origin: null', and domain-prefix reflection."""
+    lvl1, msg1, pen1 = audit_cors(primary_headers, CANARY_ORIGIN)
+    checks = [{"origin": CANARY_ORIGIN, "level": lvl1, "message": msg1, "penalty": pen1}]
+    best = (lvl1, msg1, pen1)
+    sev_rank = {"FAIL": 3, "WARN": 2, "INFO": 1, "PASS": 0}
+
+    host = urlparse(url).hostname or "target.example"
+    extra_origins = ["null", f"https://{host}.evil-cors.example.com"]
+    for origin in extra_origins:
+        try:
+            _, _, hdrs = _fetch_headers_with_origin(url, origin, timeout=6.0)
+            lvl, msg, pen = audit_cors(hdrs, origin)
+            checks.append({"origin": origin, "level": lvl, "message": msg, "penalty": pen})
+            if sev_rank.get(lvl, 0) > sev_rank.get(best[0], 0):
+                best = (lvl, msg, pen)
+        except Exception:
+            continue
+
+    return best[0], best[1], best[2], checks
+
+
+def check_https_redirect(original_url: str, final_url: str) -> tuple[str, str]:
+    """Checks whether plain HTTP redirects to HTTPS."""
+    orig_p = urlparse(original_url)
+    fin_p = urlparse(final_url)
+    if orig_p.scheme.lower() == "http" and fin_p.scheme.lower() == "https":
+        return "PASS", f"HTTP cleanly redirected to HTTPS ({final_url})"
+    if orig_p.scheme.lower() == "http" and fin_p.scheme.lower() == "http":
+        return "FAIL", "Served over unencrypted HTTP without automatic HTTPS redirect"
+    return "PASS", "Direct HTTPS connection established"
+
+
+def grade(score: int, fail_count: int = 0, https_enabled: bool = True) -> str:
+    if score >= 95 and fail_count == 0 and https_enabled:
+        return "A+"
     for cutoff, letter in [(90, "A"), (75, "B"), (60, "C"), (40, "D")]:
         if score >= cutoff:
             return letter
@@ -202,7 +288,7 @@ def export_report(results: list[dict], path: str) -> None:
             "<style>body{background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
             ".card{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:16px;margin-bottom:20px}"
             "table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:8px;border-bottom:1px solid #334155;text-align:left}</style>"
-            f"</head><body><h1>Web Security Header Scanner v2.0 Report</h1>{''.join(cards)}</body></html>"
+            f"</head><body><h1>Web Security Header Scanner v3.0 Report</h1>{''.join(cards)}</body></html>"
         )
         out.write_text(html_doc, encoding="utf-8")
     else:
@@ -211,82 +297,110 @@ def export_report(results: list[dict], path: str) -> None:
     print(f"[+] Exported security header report to {path}")
 
 
-def scan(url: str) -> dict | None:
+def scan(url: str, probe_all_cors: bool = True, quiet: bool = False) -> dict | None:
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
 
     try:
         final_url, status, headers = fetch_with_cors_probe(url)
     except (urllib.error.URLError, TimeoutError, ValueError) as e:
-        print(f"[!] Could not connect to {url}: {e}")
+        if not quiet:
+            print(f"[!] Could not connect to {url}: {e}")
         return None
 
     score = 0
-    print(f"[*] Target URL  : {final_url} (HTTP {status})")
+    fail_count = 0
     tls_info = inspect_tls_inline(final_url)
-    if tls_info:
-        days_str = f"{tls_info['days_left']} days left" if tls_info["days_left"] is not None else "valid"
-        print(f"[*] TLS Posture : {tls_info['tls_version']} | Cipher: {tls_info['cipher']} | Cert: {days_str}")
-    print("=" * 78)
 
-    print("\n  [1] Security Headers:")
     header_findings = []
     for name, (points, why) in SECURITY_HEADERS.items():
         value = headers.get(name)
         if value:
             score += points
-            print(f"  [PASS] {name:<26} {value[:50]}")
             header_findings.append({"name": name, "status": "PASS", "detail": value})
         else:
-            print(f"  [FAIL] {name:<26} missing - {why}")
+            fail_count += 1
             header_findings.append({"name": name, "status": "FAIL", "detail": f"missing - {why}"})
 
-    csp = headers.get("Content-Security-Policy", "")
-    if "unsafe-inline" in csp or "unsafe-eval" in csp:
-        score -= PENALTY
-        print(f"  [WARN] {'CSP Quality':<26} allows 'unsafe-inline'/'unsafe-eval' (-{PENALTY})")
+    for opt_name, opt_why in OPTIONAL_ISOLATION_HEADERS.items():
+        val = headers.get(opt_name)
+        if val:
+            header_findings.append({"name": opt_name, "status": "PASS", "detail": val})
+        else:
+            header_findings.append({"name": opt_name, "status": "INFO", "detail": f"optional - {opt_why}"})
 
-    if final_url.startswith("https://"):
+    csp_issues, csp_pen = audit_csp(headers.get("Content-Security-Policy"))
+    score -= csp_pen
+    fail_count += sum(1 for lvl, _ in csp_issues if lvl == "FAIL")
+
+    https_enabled = final_url.startswith("https://")
+    redir_lvl, redir_msg = check_https_redirect(url, final_url)
+    if https_enabled:
         score += HTTPS_POINTS
-        print(f"  [PASS] {'HTTPS Transport':<26} enabled (+{HTTPS_POINTS})")
     else:
-        print(f"  [FAIL] {'HTTPS Transport':<26} served over plain HTTP")
+        fail_count += 1
 
-    print("\n  [2] HSTS Preload & Active CORS Probe:")
     hsts_lvl, hsts_msg = audit_hsts_preload(headers.get("Strict-Transport-Security"))
-    print(f"  [{hsts_lvl}] {hsts_msg}")
-
-    cors_lvl, cors_msg, cors_pen = audit_cors(headers)
+    if probe_all_cors:
+        cors_lvl, cors_msg, cors_pen, cors_matrix = audit_cors_matrix(final_url, headers)
+    else:
+        cors_lvl, cors_msg, cors_pen = audit_cors(headers)
+        cors_matrix = [{"origin": CANARY_ORIGIN, "level": cors_lvl, "message": cors_msg, "penalty": cors_pen}]
     score -= cors_pen
-    print(f"  [{cors_lvl}] {cors_msg}" + (f" (-{cors_pen})" if cors_pen else ""))
+    if cors_lvl == "FAIL":
+        fail_count += 1
 
-    print("\n  [3] Information Disclosure & Cookies:")
     leaks = []
+    info_headers = []
     for h in LEAKY_HEADERS:
         value = headers.get(h)
         if not value:
             continue
         if h == "Server" and not any(ch.isdigit() for ch in value):
-            print(f"  [INFO] {h}: {value} (generic banner, no version number exposed)")
+            info_headers.append(f"{h}: {value}")
             continue
         leaks.append(f"{h}: {value}")
-        print(f"  [WARN] {h}: {value} (reveals server/framework version, -{PENALTY})")
-    if not leaks:
-        print("  [PASS] No version-leaking headers exposed")
     score -= PENALTY * len(leaks)
 
     cookies = check_cookies(headers.get_all("Set-Cookie") or [])
-    for name, missing in cookies:
-        if missing:
-            print(f"  [WARN] Cookie '{name}': missing {', '.join(missing)}")
-        else:
-            print(f"  [PASS] Cookie '{name}': Secure, HttpOnly, SameSite all set")
-
     score = max(0, min(100, score))
-    letter = grade(score)
-    print("\n" + "=" * 78)
-    print(f"  SCORE: {score}/100   |   GRADE: {letter}")
-    print("=" * 78)
+    letter = grade(score, fail_count=fail_count, https_enabled=https_enabled)
+
+    if not quiet:
+        print(f"[*] Target URL  : {final_url} (HTTP {status})")
+        if tls_info:
+            days_str = f"{tls_info['days_left']} days left" if tls_info["days_left"] is not None else "valid"
+            print(f"[*] TLS Posture : {tls_info['tls_version']} | Cipher: {tls_info['cipher']} | Cert: {days_str}")
+        print("=" * 78)
+
+        print("\n  [1] Security & Cross-Origin Isolation Headers:")
+        for h in header_findings:
+            print(f"  [{h['status']:<4}] {h['name']:<30} {h['detail'][:52]}")
+        for lvl, msg in csp_issues:
+            print(f"  [{lvl:<4}] {'CSP Analysis':<30} {msg}")
+        print(f"  [{redir_lvl:<4}] {'HTTPS Transport':<30} {redir_msg}")
+
+        print("\n  [2] HSTS Preload & 3-Vector Active CORS Probe:")
+        print(f"  [{hsts_lvl:<4}] {hsts_msg}")
+        print(f"  [{cors_lvl:<4}] {cors_msg}" + (f" (-{cors_pen})" if cors_pen else ""))
+
+        print("\n  [3] Information Disclosure & Cookies:")
+        for info_h in info_headers:
+            print(f"  [INFO] {info_h} (generic banner, no version number exposed)")
+        for lk in leaks:
+            print(f"  [WARN] {lk} (reveals server/framework version, -{PENALTY})")
+        if not leaks:
+            print("  [PASS] No version-leaking headers exposed")
+
+        for name, missing in cookies:
+            if missing:
+                print(f"  [WARN] Cookie '{name}': missing {', '.join(missing)}")
+            else:
+                print(f"  [PASS] Cookie '{name}': Secure, HttpOnly, SameSite all set")
+
+        print("\n" + "=" * 78)
+        print(f"  SCORE: {score}/100   |   GRADE: {letter}")
+        print("=" * 78)
 
     return {
         "url": final_url,
@@ -295,8 +409,11 @@ def scan(url: str) -> dict | None:
         "grade": letter,
         "tls": tls_info,
         "headers": header_findings,
+        "csp_issues": [{"level": l, "detail": m} for l, m in csp_issues],
+        "https_redirect": [redir_lvl, redir_msg],
         "hsts_preload": [hsts_lvl, hsts_msg],
         "cors": [cors_lvl, cors_msg],
+        "cors_matrix": cors_matrix,
         "leaks": leaks,
         "cookies": [{"name": n, "missing": m} for n, m in cookies],
     }
@@ -305,14 +422,16 @@ def scan(url: str) -> dict | None:
 # -------------------------------------------------------------------- demo
 class DemoHeaderHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        origin = self.headers.get("Origin", "")
         self.send_response(200)
         self.send_header("Strict-Transport-Security", "max-age=86400")
-        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
+        self.send_header("Content-Security-Policy", "default-src * 'unsafe-inline'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Server", "Apache/2.4.58 (Ubuntu)")
         self.send_header("X-Powered-By", "PHP/8.3.11")
-        self.send_header("Access-Control-Allow-Origin", CANARY_ORIGIN)
-        self.send_header("Access-Control-Allow-Credentials", "true")
+        if origin in (CANARY_ORIGIN, "null") or origin.endswith(".evil-cors.example.com"):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Credentials", "true")
         self.send_header("Set-Cookie", "session_id=xyz987; Path=/")
         self.end_headers()
         self.wfile.write(b"OK")
@@ -326,9 +445,11 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(
-        description="Audit HTTP security headers, HSTS preload eligibility, CORS policy, and TLS posture."
+        description="Audit HTTP security headers, COOP/CORP, CSP quality, 3-vector CORS, HSTS preload, and TLS posture."
     )
     parser.add_argument("urls", nargs="*", help="One or more URLs, e.g. https://example.com")
+    parser.add_argument("-i", "--input-file", help="Path to file of URLs for concurrent batch scanning")
+    parser.add_argument("-t", "--threads", type=int, default=8, help="Concurrent threads for batch mode (default: 8)")
     parser.add_argument("-o", "--output", help="Export scan report to .json or .html")
     parser.add_argument("--demo", action="store_true", help="Run against a built-in local misconfigured web server")
     args = parser.parse_args()
@@ -344,6 +465,21 @@ def main() -> int:
                 results.append(res)
         finally:
             server.shutdown()
+    elif args.input_file:
+        p = Path(args.input_file)
+        if not p.is_file():
+            print(f"[!] Input file not found: {p}", file=sys.stderr)
+            return 1
+        targets = [ln.strip() for ln in p.read_text(encoding="utf-8-sig", errors="ignore").splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        with ThreadPoolExecutor(max_workers=max(1, min(args.threads, len(targets) or 1))) as pool:
+            for res in pool.map(lambda u: scan(u, quiet=True), targets):
+                if res:
+                    results.append(res)
+        print(f"[*] Batch Security Header Audit: {len(results)}/{len(targets)} target(s) scanned")
+        print("=" * 78)
+        for r in results:
+            print(f"  * {r['url']:<42} | Grade: {r['grade']:<2} ({r['score']:>3}/100) | CORS: {r['cors'][0]}")
+        print("=" * 78)
     elif args.urls:
         for u in args.urls:
             res = scan(u)
@@ -351,7 +487,7 @@ def main() -> int:
                 results.append(res)
     else:
         parser.print_help()
-        print("\n💡 Tip: Run with --demo to test against a built-in misconfigured web server!")
+        print("\nTip: Run with --demo to test against a built-in misconfigured web server!")
         return 0
 
     if args.output and results:

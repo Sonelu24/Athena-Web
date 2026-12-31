@@ -322,8 +322,9 @@ def run_batch_scan(targets_file: Path) -> list[dict]:
     return results
 
 
-def export_report(data: dict | list, output_path: Path) -> None:
+def export_report(data: dict | list, output_path: Path | str) -> None:
     """Exports single or batch assessment results to JSON or CSV."""
+    output_path = Path(output_path)
     if output_path.suffix.lower() == ".csv":
         rows = data if isinstance(data, list) else [data]
         with output_path.open("w", newline="", encoding="utf-8") as f:

@@ -23,6 +23,7 @@ import functools
 import json
 import re
 import socket
+import ssl
 import sys
 import tempfile
 import threading
@@ -53,11 +54,25 @@ INTERESTING_WORDS = [
 COMMON_PATHS = [
     "/admin/", "/admin/login.html", "/login", "/login.html", "/wp-admin/", "/wp-login.php",
     "/dashboard/", "/panel/", "/manager/", "/phpmyadmin/",
-    "/api/", "/api/v1/", "/swagger.json", "/graphql",
-    "/config/", "/.env", "/config.php.bak", "/web.config",
-    "/backup/", "/backup.zip", "/backup.sql", "/db.sql",
-    "/uploads/", "/debug/", "/test/", "/server-status", "/robots.txt", "/sitemap.xml",
+    "/api/", "/api/v1/", "/api/v2/", "/api/health", "/swagger.json", "/swagger.yaml",
+    "/openapi.json", "/v2/api-docs", "/v3/api-docs", "/graphql", "/graphiql",
+    "/config/", "/.env", "/.env.local", "/.env.production", "/config.php.bak", "/web.config",
+    "/.git/HEAD", "/.git/config", "/.svn/entries", "/.DS_Store", "/.htaccess", "/.htpasswd",
+    "/.well-known/security.txt", "/.well-known/openid-configuration", "/.well-known/jwks.json",
+    "/actuator/env", "/actuator/health", "/actuator/heapdump", "/metrics", "/debug/pprof/",
+    "/phpinfo.php", "/info.php", "/composer.json", "/package.json", "/xmlrpc.php",
+    "/wp-json/wp/v2/users", "/wp-config.php.bak", "/elmah.axd", "/trace.axd",
+    "/backup/", "/backup.zip", "/backup.sql", "/dump.sql", "/db.sql",
+    "/uploads/", "/debug/", "/test/", "/staging/", "/internal/", "/server-status",
+    "/robots.txt", "/sitemap.xml",
 ]
+
+REDIRECT_PARAM_NAMES = {
+    "next", "redirect", "redirect_uri", "redirect_url", "return", "return_to",
+    "returnurl", "url", "dest", "destination", "goto", "target", "continue", "callback",
+}
+
+SOURCEMAP_RE = re.compile(r"//#\s*sourceMappingURL=([^\s]+)", re.I)
 
 JS_ENDPOINT_RE = re.compile(
     r"""["'`](\/(?:api|v1|v2|v3|graphql|internal|admin|auth|debug|webhook|config|users|tokens)[a-zA-Z0-9_.\-\/]*)["'`]"""
@@ -110,8 +125,8 @@ def extract_title(html: str) -> str:
     return m.group(1).strip().lower() if m else ""
 
 
-def fetch(url: str) -> tuple[int | None, str, str, str]:
-    """Return (status, content_type, final_url, body_text). status=None on network error."""
+def fetch(url: str, return_headers: bool = False):
+    """Return (status, content_type, final_url, body_text[, headers_dict]). status=None on network error."""
     request = urllib.request.Request(
         url,
         headers={
@@ -128,7 +143,8 @@ def fetch(url: str) -> tuple[int | None, str, str, str]:
             body = e.read(MAX_BYTES).decode("utf-8", errors="ignore")
         except Exception:
             pass
-        return e.code, e.headers.get("Content-Type", ""), url, body
+        hdrs = {k.lower(): v for k, v in e.headers.items()}
+        return (e.code, e.headers.get("Content-Type", ""), url, body, hdrs) if return_headers else (e.code, e.headers.get("Content-Type", ""), url, body)
     except urllib.error.URLError as e:
         if "CERTIFICATE_VERIFY_FAILED" in str(e):
             try:
@@ -139,23 +155,66 @@ def fetch(url: str) -> tuple[int | None, str, str, str]:
                     body = he.read(MAX_BYTES).decode("utf-8", errors="ignore")
                 except Exception:
                     pass
-                return he.code, he.headers.get("Content-Type", ""), url, body
+                hdrs = {k.lower(): v for k, v in he.headers.items()}
+                return (he.code, he.headers.get("Content-Type", ""), url, body, hdrs) if return_headers else (he.code, he.headers.get("Content-Type", ""), url, body)
             except Exception:
-                return None, "", url, ""
+                return (None, "", url, "", {}) if return_headers else (None, "", url, "")
         else:
-            return None, "", url, ""
+            return (None, "", url, "", {}) if return_headers else (None, "", url, "")
     except (TimeoutError, ValueError, ConnectionError):
-        return None, "", url, ""
+        return (None, "", url, "", {}) if return_headers else (None, "", url, "")
 
     try:
         with resp:
             ctype = resp.headers.get("Content-Type", "")
-            readable = any(t in ctype.lower() for t in ("html", "text", "xml", "json", "javascript", "ecmascript")) or url.endswith((".js", ".env", ".bak"))
+            readable = any(t in ctype.lower() for t in ("html", "text", "xml", "json", "javascript", "ecmascript")) or url.endswith((".js", ".map", ".env", ".bak"))
             body = resp.read(MAX_BYTES) if readable else b""
             charset = resp.headers.get_content_charset() or "utf-8"
-            return resp.getcode(), ctype, resp.geturl(), body.decode(charset, errors="ignore")
+            hdrs = {k.lower(): v for k, v in resp.headers.items()}
+            decoded = body.decode(charset, errors="ignore")
+            return (resp.getcode(), ctype, resp.geturl(), decoded, hdrs) if return_headers else (resp.getcode(), ctype, resp.geturl(), decoded)
     except Exception:
-        return None, "", url, ""
+        return (None, "", url, "", {}) if return_headers else (None, "", url, "")
+
+
+def fingerprint_tech(headers: dict[str, str], html: str) -> list[str]:
+    """Identifies web server, CDN, and framework technologies from HTTP headers & HTML."""
+    tech: list[str] = []
+    srv = headers.get("server", "")
+    powered = headers.get("x-powered-by", "")
+    if srv:
+        tech.append(f"Server:{srv[:40]}")
+    if powered:
+        tech.append(f"PoweredBy:{powered[:40]}")
+    if "cf-ray" in headers:
+        tech.append("Cloudflare")
+    if "x-amz-cf-id" in headers:
+        tech.append("AWS CloudFront")
+    low_html = (html or "").lower()
+    if "/_next/static" in low_html or "__next_data__" in low_html:
+        tech.append("Next.js")
+    if "wp-content/" in low_html or "wp-includes/" in low_html:
+        tech.append("WordPress")
+    if "csrfmiddlewaretoken" in low_html:
+        tech.append("Django")
+    if "__vue__" in low_html or "data-v-" in low_html:
+        tech.append("Vue.js")
+    if "data-reactroot" in low_html or "__react" in low_html:
+        tech.append("React")
+    return sorted(set(tech))
+
+
+def detect_redirect_params(url: str) -> list[str]:
+    """Returns query parameter names on a URL that look like open-redirect / SSRF sinks."""
+    q = urlparse(url).query
+    if not q:
+        return []
+    hits = []
+    for pair in q.split("&"):
+        k = pair.split("=", 1)[0].strip().lower()
+        if k in REDIRECT_PARAM_NAMES and k not in hits:
+            hits.append(k)
+    return hits
 # -------------------------------------------- Soft-404 & Hidden Path Probe
 def fingerprint_soft_404(base_url: str) -> tuple[int, str, int]:
     """
@@ -326,6 +385,9 @@ def crawl(
     files, external, emails = set(), set(), set()
     js_bundles_seen = set()
     js_endpoints, js_secrets = set(), []
+    sourcemaps: list[str] = []
+    redirect_sinks: list[str] = []
+    tech_stack: set[str] = set()
 
     try:
         while queue and len(pages) < max_pages:
@@ -337,8 +399,15 @@ def crawl(
                 short = url if len(url) <= 52 else url[:49] + "..."
                 print(f"\r[*] Crawling: [{len(pages)+1}/{max_pages}] depth={depth} queue={len(queue)} | {short:<52}", end="", flush=True)
 
-            status, _, final_url, html = fetch(url)
+            status, _, final_url, html, resp_hdrs = fetch(url, return_headers=True)
             pages[url] = status
+            if resp_hdrs or html:
+                tech_stack.update(fingerprint_tech(resp_hdrs, html))
+            r_params = detect_redirect_params(url)
+            if r_params:
+                sink_str = f"{urlparse(url).path}?{','.join(r_params)}"
+                if sink_str not in redirect_sinks:
+                    redirect_sinks.append(sink_str)
             if status is None or status >= 400:
                 if status not in (401, 403):
                     broken.append((url, status))
@@ -353,7 +422,7 @@ def crawl(
                 if entry not in forms:
                     forms.append(entry)
 
-            # Inspect linked JavaScript bundles for hidden routes & secrets
+            # Inspect linked JavaScript bundles for hidden routes, secrets & exposed .js.map sourcemaps
             for src in parser.scripts:
                 js_url = normalize(urljoin(final_url, src))
                 if same_site(urlparse(js_url).hostname, host) and js_url not in js_bundles_seen:
@@ -365,6 +434,12 @@ def crawl(
                         for s in secs:
                             if s not in js_secrets:
                                 js_secrets.append(s)
+                        sm_m = SOURCEMAP_RE.search(js_body)
+                        map_url = normalize(urljoin(js_url, sm_m.group(1))) if sm_m else (js_url + ".map")
+                        m_st, _, _, m_body = fetch(map_url)
+                        if m_st == 200 and ('"mappings"' in m_body or '"sources"' in m_body):
+                            if map_url not in sourcemaps:
+                                sourcemaps.append(map_url)
 
             for href in parser.links:
                 if href.lower().startswith("mailto:"):
@@ -424,6 +499,9 @@ def crawl(
         "js_bundles": sorted(js_bundles_seen),
         "js_endpoints": sorted(js_endpoints),
         "js_secrets": js_secrets,
+        "sourcemaps": sourcemaps,
+        "redirect_sinks": redirect_sinks,
+        "tech_stack": sorted(tech_stack),
         "subdomains": subdomains,
         "forms": forms,
         "files": sorted(files),
@@ -468,6 +546,8 @@ def report(r: dict):
     )
     print(f"[*] Target URL    : {r['start']}")
     print(f"[*] Soft-404 Mode : {s404_badge}  |  JS Bundles Analyzed: {len(r['js_bundles'])}")
+    if r.get("tech_stack"):
+        print(f"[*] Tech Stack    : {', '.join(r['tech_stack'][:6])}")
     print("=" * 78)
 
     print(f"\n  [1] Site Directory Tree ({len(live_pages)} live endpoints):")
@@ -490,6 +570,10 @@ def report(r: dict):
         print(f"  [JS-ROUTE]   {ep:<32} (extracted from JavaScript bundle)")
     for sec in r["js_secrets"]:
         print(f"  [JS-SECRET]  {sec}")
+    for sm in r.get("sourcemaps", []):
+        print(f"  [SOURCEMAP]  {urlparse(sm).path:<32} (exposed JS source map - source code disclosure!)")
+    for sink in r.get("redirect_sinks", []):
+        print(f"  [REDIRECT]   {sink:<32} (potential Open-Redirect / SSRF parameter sink)")
 
     print("\n  [3] Attack Surface (Forms, Sensitive Files & OSINT):")
     for page, method, action in r["forms"]:
