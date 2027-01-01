@@ -1,0 +1,66 @@
+{
+  "schema_version": "3.0",
+  "description": "Athena v3.0 Mini-SIEM Cross-Tool Correlation Rules (Blue + Purple Team)",
+  "rules": [
+    {
+      "id": "CORR-001",
+      "name": "Cross-Sensor Attacker IP",
+      "severity": "CRITICAL",
+      "enabled": true,
+      "team": "blue",
+      "min_distinct_sensors": 2,
+      "blue_sensors": [
+        "ssh",
+        "weblog",
+        "pcap",
+        "php2shell-detect",
+        "live-ir",
+        "phish",
+        "ioc"
+      ],
+      "mitre_tags": ["T1110", "T1190", "T1071"],
+      "description": "Same external IP address flagged across 2 or more distinct Blue Team telemetry sensors."
+    },
+    {
+      "id": "CORR-002",
+      "name": "Multi-Stage Compromise Kill-Chain",
+      "severity": "CRITICAL",
+      "enabled": true,
+      "team": "blue",
+      "web_sensors": ["weblog", "php2shell-detect", "sig-scan"],
+      "host_sensors": ["live-ir", "fim"],
+      "mitre_tags": ["T1190", "T1505.003", "T1059", "T1547.001"],
+      "description": "Web exploit or webshell detection correlated with host-level persistence, process, or FIM tampering."
+    },
+    {
+      "id": "CORR-003",
+      "name": "Confirmed Binary or Path Threat",
+      "severity": "CRITICAL",
+      "enabled": true,
+      "team": "blue",
+      "scanner_sensors": ["triage", "sig-scan"],
+      "integrity_sensors": ["fim", "live-ir"],
+      "mitre_tags": ["T1204", "T1059", "T1505.003"],
+      "description": "Malicious file hash (SHA-256/MD5) or artifact path flagged by static/YARA scanning matches FIM change or active Live-IR process."
+    },
+    {
+      "id": "CORR-004",
+      "name": "Exposed Service and Host Socket Match (Purple)",
+      "severity": "CRITICAL",
+      "enabled": true,
+      "team": "purple",
+      "high_risk_ports": [21, 23, 445, 1433, 1883, 2375, 3306, 3389, 5432, 5900, 6379, 9090, 9200, 10250, 11211, 27017],
+      "mitre_tags": ["T1046", "T1190", "T1049"],
+      "description": "Offensive portscan detected exposed high-risk service correlating with Live-IR host socket or missing TLS/header hardening."
+    },
+    {
+      "id": "CORR-005",
+      "name": "Perimeter Drift Regression",
+      "severity": "HIGH",
+      "enabled": true,
+      "team": "purple",
+      "mitre_tags": ["T1595", "T1592"],
+      "description": "Repeated audit or scan on the same target introduced new CRITICAL or HIGH security findings compared to the previous baseline run."
+    }
+  ]
+}

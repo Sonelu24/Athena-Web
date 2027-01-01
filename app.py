@@ -26,6 +26,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import audit_engine
+import extensions
+import siem_engine
 from storage import HistoryStore
 
 VERSION = "2.2"
@@ -282,12 +284,15 @@ _STORE: HistoryStore | None = None
 
 
 def get_store() -> HistoryStore:
-    """Lazily initializes and returns the singleton HistoryStore."""
+    """Lazily initializes and returns the singleton HistoryStore (or registered Premium StorageBackend)."""
     global _STORE
     if _STORE is None:
         with _STORE_LOCK:
             if _STORE is None:
-                _STORE = HistoryStore()
+                reg = extensions.get_registry()
+                reg.load_configured_extensions()
+                factory = reg.get_storage_factory()
+                _STORE = factory() if callable(factory) else HistoryStore()
     return _STORE
 
 
@@ -391,6 +396,10 @@ def execute_job(job_id: str, tool_key: str, args: list[str]) -> None:
             snapshot = dict(JOBS[job_id])
 
         telemetry = get_store().finalize_job(snapshot)
+        try:
+            siem_engine.ingest_job_telemetry(get_store(), snapshot, run_correlate=True)
+        except Exception:
+            pass
         with JOBS_LOCK:
             if job_id in JOBS:
                 JOBS[job_id].update(telemetry)
@@ -454,6 +463,10 @@ def execute_audit(audit_id: str, profile: str, target: str | None, demo: bool) -
             cancel_check=_cancel_check,
         )
         get_store().insert_audit(result)
+        try:
+            siem_engine.ingest_audit_telemetry(get_store(), result, run_correlate=True)
+        except Exception:
+            pass
 
         with AUDITS_LOCK:
             cur = AUDITS.get(audit_id)
@@ -542,7 +555,8 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         # 🔌 REST API: System Status & Health
         if path == "/api/status":
-            stats = get_store().count_stats()
+            store = get_store()
+            stats = store.count_stats()
             with JOBS_LOCK:
                 active_jobs = sum(1 for j in JOBS.values() if j.get("status") == "running")
             self.send_json(
@@ -550,9 +564,14 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
                     "status": "online",
                     "suite": "Athena Purple Team Platform",
                     "version": VERSION,
+                    "schema_version": store.get_schema_version(),
                     "active_jobs": active_jobs,
                     "total_jobs": stats["total_jobs"],
                     "total_audits": stats["total_audits"],
+                    "total_findings": stats["total_findings"],
+                    "total_iocs": stats["total_iocs"],
+                    "open_incidents": stats["open_incidents"],
+                    "total_incidents": stats["total_incidents"],
                     "tools_count": len(TOOLS_CATALOG),
                     "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
                 }
