@@ -15,6 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Stdlib)-brightgreen.svg)](#architecture--design-principles)
+[![Docker Ready](https://img.shields.io/badge/Docker-Non--Root%20Container-2496ED.svg)](#option-2-hardened-non-root-docker-container)
 [![Localhost Air-Gapped](https://img.shields.io/badge/Security-Air--Gapped%20Localhost-red.svg)](#architecture--design-principles)
 
 **Athena-Web** is an interactive, browser-based cybersecurity control center and local **Mini-SIEM** that unifies **20 offensive & defensive security tools**, cross-tool event correlation, incident case management, and live local watchers into one cohesive **Purple Team Platform**.
@@ -99,26 +100,56 @@ Athena-Web separates Purple Team operations into four dedicated workbenches:
 
 ---
 
-## 🚀 Quickstart
+## 🚀 Installation & Quickstart
 
-### Option 1: Local Python (Zero Dependencies)
+### Option 1: Local Python (Windows, Linux & Kali - Zero Dependencies)
+Requires only Python 3.10+ (no virtual environments or `pip install` needed):
+
 ```bash
 git clone https://github.com/Sonelu24/Athena-Web.git
 cd Athena-Web
 
-# Start the web server (defaults to http://127.0.0.1:8080; pass --port 8081 to customize)
-python app.py
+# Start the web server (defaults to http://127.0.0.1:8080)
+python3 app.py
+
+# Optional: customize port or SQLite database path
+python3 app.py --port 8081
+# or via environment variables: ATHENA_PORT=8081 ATHENA_DB_PATH=/custom/athena.db
 ```
+
+*(On Windows PowerShell/CMD, run `python app.py`.)*
 
 ### Option 2: Hardened Non-Root Docker Container
-```bash
-# Using Docker Compose (binds strictly to 127.0.0.1:8080 with persistent ./data SQLite volume)
-docker compose up --build
+Athena-Web ships with a production-ready, non-root `Dockerfile` (UID `1000` user `athena`, built-in `/api/status` healthcheck, `no-new-privileges:true`) and `docker-compose.yml` verified continuously in CI:
 
-# Or build & run directly with Docker (runs as unprivileged UID 1000 user 'athena')
-docker build -t athena-web .
-docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/app/data athena-web
+```bash
+git clone https://github.com/Sonelu24/Athena-Web.git
+cd Athena-Web
+
+# Recommended: Docker Compose (binds strictly to 127.0.0.1:8080 with persistent ./data & ./uploads volumes)
+docker compose up -d --build
+
+# View logs or stop
+docker compose logs -f
+docker compose down
 ```
+
+Or build and run directly with Docker CLI:
+```bash
+docker build -t athena-web:v3.0 .
+
+# Linux / macOS / Kali
+docker run -d --name athena-web --security-opt no-new-privileges:true \
+  -p 127.0.0.1:8080:8080 -v "$PWD/data:/app/data" -v "$PWD/uploads:/app/uploads" athena-web:v3.0
+
+# Windows PowerShell
+docker run -d --name athena-web --security-opt no-new-privileges:true `
+  -p 127.0.0.1:8080:8080 -v "${PWD}/data:/app/data" -v "${PWD}/uploads:/app/uploads" athena-web:v3.0
+```
+
+### Updating & CLI <-> Web Sync
+- **Updating safely (zero data loss):** Run `git pull` (and `docker compose up -d --build` if using Docker). Existing `v2.2` SQLite databases automatically migrate to `v3.0` on startup.
+- **Unified CLI <-> Web Sync:** When running locally, `Athena-CLI` and `Athena-Web` automatically share `~/.athena/athena.db`. If running `Athena-Web` in Docker, set `ATHENA_DB_PATH=./data/athena.db` when running `athena` locally or merge remote Kali databases with `athena soc sync --db /path/to/kali_athena.db`.
 
 ### Access the Platform
 Open your browser to:
