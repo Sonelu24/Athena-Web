@@ -36,7 +36,7 @@ Athena-Web separates Purple Team operations into four dedicated workbenches:
 - **Animated Intro & Branding:** Linux terminal launch sequence transitioning into the layered Shield crest and sliding `ATHENA` wordmark (with navbar **Replay**).
 - **Mission Control:** Live status badge, SQLite scan/audit counters, live **Blue Command SOC Mini-SIEM** telemetry banner, One-Click Chained Audit runner, and direct portals to the Offensive Wing, Defensive Wing, and SOC Mini-SIEM.
 
-![Athena Hub](docs/Athenapurple.png)
+![Athena Hub](docs/Athenapurple.jpg)
 
 ### 2. 🔴 The Offensive Wing • The Spear (`/red`)
 - **Atmosphere:** Matte Obsidian & crimson radial gradient with a searchable 10-module left rail and wide syntax-highlighted terminal.
@@ -53,7 +53,7 @@ Athena-Web separates Purple Team operations into four dedicated workbenches:
   - `portscan`: 3-stage stealth origin-IP unmasker, passive DNS SRV/InternetDB, adaptive Whisper jitter & safe protocol verifier.
 - **Live Console:** Monospace terminal with real-time SSE job streaming, cancellation, history diffs, and `.txt` export.
 
-![Athena Offensive Wing](docs/Athenared.png)
+![Athena Offensive Wing](docs/Athenared.jpg)
 
 ### 3. 🔵 The Defensive Wing • The Aegis Shield (`/blue`)
 - **Atmosphere:** Matte Obsidian & deep navy radial gradient with a searchable 10-module left rail and wide incident response console.
@@ -70,7 +70,7 @@ Athena-Web separates Purple Team operations into four dedicated workbenches:
   - `weblog`: Multi-format (Apache/Nginx/JSON/IIS/ModSecurity/`.gz`) web & WAF forensics hunter with 3-pass evasion decoding & C2 beacon analytics.
 - **Direct Forensic Artifact Upload:** Upload buttons on forensic tool cards with multi-layer extension validation (PCAP, EML, logs, baselines, binaries).
 
-![Athena Defensive Wing](docs/athenablue.png)
+![Athena Defensive Wing](docs/athenablue.jpg)
 
 ### 4. 🛡️ Blue Command • SOC Mini-SIEM (`/soc`)
 - **Atmosphere:** Unified Cobalt / Sapphire Blue (`#2563eb` / `#38bdf8`) & Matte Slate Obsidian enterprise SOC console with crisp vector iconography and zero third-party JS libraries.
@@ -82,6 +82,8 @@ Athena-Web separates Purple Team operations into four dedicated workbenches:
   - Interactive radial **IOC Pivot Graph** visualizing cross-tool relationships across IPs, domains, hashes, URLs, and CVEs.
 - **Incident Ticket Queue & Case Reports:** Full triage lifecycle (`OPEN`, `INVESTIGATING`, `CONTAINED`, `CLOSED`, `FALSE_POSITIVE`), persistent analyst notes timeline, one-click **"Load Intrusion Demo"** simulation, and standalone **Print-to-PDF HTML / Markdown / JSON Incident Case Reports**.
 - **Opt-In Continuous Local Watchers:** Create and stop local sensor watchers (`ssh`, `weblog`, `fim`, `sig-scan`, `php2shell-detect`) right inside `/soc` with real-time `/api/soc/stream` SSE updates.
+
+![Athena SOC Mini-SIEM](docs/athenasoc.jpg)
 
 ---
 
