@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Athena v2.2 - Chained Audit Orchestrator & Executive HTML/Markdown/JSON Report Engine
+Athena v3.0 - Chained Audit Orchestrator & Executive HTML/Markdown/JSON Report Engine
 Shared module used by both Athena-CLI and Athena-Web (100% Python standard library).
 """
 
@@ -624,7 +624,7 @@ def render_html_report(audit: dict) -> str:
 
     <header class="exec-header">
       <div>
-        <div class="eyebrow">Athena Purple Team Suite v2.2 • Executive Assessment</div>
+        <div class="eyebrow">Athena Purple Team Suite v3.0 • Executive Assessment</div>
         <h1>{html.escape(audit['profile_title'])}</h1>
         <div class="meta-grid">
           <span>Target: <strong>{html.escape(audit['target'])}</strong></span>
@@ -678,7 +678,7 @@ def render_html_report(audit: dict) -> str:
     </section>
 
     <footer class="footer-note">
-      Generated locally by Athena Purple Team Suite v2.2 (100% Pure Python Standard Library) • Authorized Security Testing Only.
+      Generated locally by Athena Purple Team Suite v3.0 (100% Pure Python Standard Library) • Authorized Security Testing Only.
     </footer>
   </div>
 </body>

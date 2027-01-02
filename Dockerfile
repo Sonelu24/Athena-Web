@@ -1,14 +1,14 @@
 FROM python:3.12-slim
 
 LABEL org.opencontainers.image.title="Athena-Web" \
-      org.opencontainers.image.description="Localhost Purple Team SOC & Recon Platform (18 pure-stdlib tools)" \
+      org.opencontainers.image.description="Localhost Purple Team SOC, Mini-SIEM & Recon Platform (20 pure-stdlib tools)" \
       org.opencontainers.image.authors="Alexandru Iosif Mocanu (Sonelu)" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONIOENCODING=utf-8 \
-    ATHENA_DB_PATH=/app/data/athena_history.db
+    ATHENA_DB_PATH=/app/data/athena.db
 
 WORKDIR /app
 
@@ -16,7 +16,8 @@ WORKDIR /app
 RUN groupadd --gid 1000 athena \
     && useradd --uid 1000 --gid athena --home-dir /app --shell /usr/sbin/nologin athena
 
-COPY app.py storage.py audit_engine.py LICENSE README.md ./
+COPY app.py storage.py audit_engine.py extensions.py siem_engine.py watchers.py LICENSE README.md ./
+COPY rules ./rules
 COPY static ./static
 COPY templates ./templates
 COPY logos ./logos

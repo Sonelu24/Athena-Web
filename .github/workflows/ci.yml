@@ -30,3 +30,40 @@ jobs:
           PYTHONIOENCODING: utf-8
           NO_COLOR: "1"
         run: python -m unittest discover -s tests -v
+
+  docker:
+    name: Docker Build & Non-Root Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build hardened non-root Athena-Web Docker image
+        run: docker build -t athena-web:ci .
+
+      - name: Verify non-root user & live /api/status + /soc health
+        run: |
+          uid=$(docker run --rm --entrypoint id athena-web:ci -u)
+          echo "Container UID: $uid"
+          test "$uid" = "1000"
+          docker run -d --name athena-ci-smoke -p 127.0.0.1:18080:8080 athena-web:ci
+          trap 'docker logs athena-ci-smoke || true; docker rm -f athena-ci-smoke || true' EXIT
+          python3 - <<'PY'
+          import json, time, urllib.request
+          for _ in range(25):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:18080/api/status", timeout=2) as r:
+                      data = json.loads(r.read().decode("utf-8"))
+                      assert r.status == 200 and data["version"] == "3.0" and data["tools_count"] == 20, data
+                      break
+              except Exception:
+                  time.sleep(0.4)
+          else:
+              raise SystemExit("Container failed to pass /api/status health check")
+          with urllib.request.urlopen("http://127.0.0.1:18080/api/soc/overview", timeout=3) as r:
+              assert r.status == 200
+          with urllib.request.urlopen("http://127.0.0.1:18080/soc", timeout=3) as r:
+              html = r.read().decode("utf-8")
+              assert r.status == 200 and "SOC Mini-SIEM" in html
+          print("Docker smoke test PASSED: non-root UID 1000, v3.0, 20 tools, /soc healthy")
+          PY

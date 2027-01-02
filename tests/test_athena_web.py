@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Comprehensive Integration Test Suite for Athena-Web v2.2 (CI-ready).
+Comprehensive Integration Test Suite for Athena-Web v3.0 (CI-ready).
 Spins up an isolated ThreadingHTTPServer on an ephemeral localhost port with
 isolated temporary SQLite DB and uploads sandbox:
-  - HTML pages & tab titles (/ /red /blue /secret /robots.txt /static/console.js)
-  - Full 18-tool catalog (9 Blue + 9 Red) & CLI alias resolution
+  - HTML pages & tab titles (/ /red /blue /soc /secret /robots.txt /static/console.js)
+  - Full 20-tool catalog (10 Blue + 10 Red) & CLI alias resolution
   - Multipart file upload whitelist enforcement & media rejection (/api/upload)
   - Live async job execution (/api/run) & SSE streaming (/api/job/<id>/stream)
   - Subprocess cancellation (/api/job/<id>/cancel)
@@ -33,7 +33,7 @@ import storage  # noqa: E402
 
 
 class TestAthenaWebIntegration(unittest.TestCase):
-    """Full end-to-end integration tests for Athena-Web v2.2."""
+    """Full end-to-end integration tests for Athena-Web v3.0."""
 
     @classmethod
     def setUpClass(cls):

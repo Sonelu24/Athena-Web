@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Phase 3 Automated Integration Tests for Athena-Web v2.2:
+Phase 3 Automated Integration Tests for Athena-Web v3.0:
 - Hub audit launcher UI, live metrics, and Wing console SSE/Stop/History/Diff hooks
 - /api/audit execution, progress polling, and SQLite audit persistence across restarts
 - /api/audit/<id>/report serving HTML, attachment downloads, Markdown, and JSON
@@ -26,7 +26,7 @@ import storage  # noqa: E402
 
 
 class TestPhase3AuditAndUI(unittest.TestCase):
-    """End-to-end tests for Athena-Web v2.2 Phase 3 UI & Audit endpoints."""
+    """End-to-end tests for Athena-Web v3.0 UI & Audit endpoints."""
 
     @classmethod
     def setUpClass(cls):
@@ -77,7 +77,7 @@ class TestPhase3AuditAndUI(unittest.TestCase):
         self.assertIn('id="audit-launcher"', hub_html)
         self.assertIn('id="metric-total-jobs"', hub_html)
         self.assertIn('id="metric-total-audits"', hub_html)
-        self.assertIn("Athena Purple Team Suite v2.2", hub_html)
+        self.assertIn("Athena Purple Team Suite v3.0", hub_html)
 
         for route in ("/red", "/blue"):
             st, _, page = self._get(route)

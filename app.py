@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Athena-Web v2.2 - Localhost Full-Stack SOC & Recon Security Platform
+Athena-Web v3.0 - Localhost Full-Stack SOC, Mini-SIEM & Recon Security Platform
 Runs locally on http://127.0.0.1:8080 with zero external dependencies (pure Python standard library).
 
 For education & authorized security testing only.
@@ -32,7 +32,7 @@ import siem_engine
 import watchers
 from storage import HistoryStore
 
-VERSION = "2.2"
+VERSION = "3.0"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 
@@ -1596,7 +1596,7 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
      ██╔══██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║██╔══██║
      ██║  ██║   ██║   ██║  ██║███████╗██║ ╚████║██║  ██║
      ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
-              [ Athena Purple Team Suite v2.2 ]
+              [ Athena Purple Team Suite v3.0 ]
              -- Offensive & Defensive Security --
 
 [*] Server Address : http://{host}:{port}/

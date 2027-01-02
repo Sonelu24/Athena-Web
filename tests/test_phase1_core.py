@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
-Phase 1 Automated Test Suite for Athena-Web v2.2:
+Phase 1 Automated Test Suite for Athena-Web v3.0:
 - Thread-safe SQLite HistoryStore & telemetry extractor
 - Unbuffered Popen real-time SSE streaming (/api/job/<id>/stream)
 - Live subprocess cancellation (/api/job/<id>/cancel)
@@ -140,10 +140,10 @@ class TestPhase1WebAPI(unittest.TestCase):
                     cur_event = None
         return events
 
-    def test_01_status_reports_v22(self):
+    def test_01_status_reports_v30(self):
         st, body = self._request("GET", "/api/status")
         self.assertEqual(st, 200)
-        self.assertEqual(body["version"], "2.2")
+        self.assertEqual(body["version"], "3.0")
         self.assertEqual(body["tools_count"], 20)
 
     def test_02_sse_streaming_and_persistence(self):
