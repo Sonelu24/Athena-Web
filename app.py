@@ -14,6 +14,7 @@ import io
 import json
 import mimetypes
 import os
+import queue
 import shlex
 import subprocess
 import sys
@@ -28,6 +29,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import audit_engine
 import extensions
 import siem_engine
+import watchers
 from storage import HistoryStore
 
 VERSION = "2.2"
@@ -281,6 +283,27 @@ AUDITS_LOCK = threading.Lock()
 AUDITS: dict[str, dict] = {}
 _STORE_LOCK = threading.Lock()
 _STORE: HistoryStore | None = None
+_WATCHER_LOCK = threading.Lock()
+_WATCHERS: watchers.WatcherManager | None = None
+
+
+def get_watcher_manager() -> watchers.WatcherManager:
+    """Lazily initializes and returns the singleton WatcherManager."""
+    global _WATCHERS
+    if _WATCHERS is None:
+        with _WATCHER_LOCK:
+            if _WATCHERS is None:
+                _WATCHERS = watchers.WatcherManager(get_store, TOOLS_DIR)
+    return _WATCHERS
+
+
+def reset_watcher_manager() -> None:
+    """Stops active watchers and resets the manager (used for isolated tests)."""
+    global _WATCHERS
+    with _WATCHER_LOCK:
+        if _WATCHERS is not None:
+            _WATCHERS.stop_all()
+        _WATCHERS = None
 
 
 def get_store() -> HistoryStore:
@@ -765,97 +788,12 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             self.send_json(job)
             return
 
-        # ⚡ REST API: Chained Audits & Executive Reports
-        if path == "/api/audits":
-            db_audits = get_store().list_audits(limit=20)
-            for a in db_audits:
-                a["status"] = "completed"
-                a["report_url"] = f"/api/audit/{a['id']}/report"
-            seen_ids = {a["id"] for a in db_audits}
-
-            running_audits: list[dict] = []
-            with AUDITS_LOCK:
-                for aid, a in AUDITS.items():
-                    if aid not in seen_ids:
-                        summary = {k: v for k, v in a.items() if k != "html_report"}
-                        summary["report_url"] = f"/api/audit/{aid}/report"
-                        running_audits.append(summary)
-            running_audits.sort(key=lambda x: x.get("created_at", 0), reverse=True)
-            self.send_json({"items": running_audits + db_audits})
+        # 🛡️ REST API: Mini-SIEM / SOC Telemetry, Incidents, IOCs & Watchers
+        if path == "/api/soc/stream":
+            self.handle_soc_stream(parse_qs(url.query))
             return
-
-        if path.startswith("/api/audit/"):
-            rest = path.removeprefix("/api/audit/")
-            if rest.endswith("/report"):
-                audit_id = rest[: -len("/report")].strip("/")
-                with AUDITS_LOCK:
-                    audit_obj = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
-                if audit_obj is None or not audit_obj.get("html_report"):
-                    audit_obj = get_store().get_audit(audit_id)
-                if not audit_obj:
-                    self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
-                    return
-
-                qs = parse_qs(url.query)
-                fmt = (qs.get("format", ["html"])[0] or "html").lower()
-                download = qs.get("download", ["0"])[0] in ("1", "true", "yes")
-
-                if fmt == "json":
-                    payload = {k: v for k, v in audit_obj.items() if k != "html_report"}
-                    data = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
-                    ctype = "application/json; charset=utf-8"
-                    ext = "json"
-                elif fmt == "md":
-                    if "profile_title" not in audit_obj:
-                        audit_obj["profile_title"] = audit_engine.AUDIT_PROFILES.get(
-                            audit_obj.get("profile", "purple"), {}
-                        ).get("title", "Athena Security Audit")
-                    if "timestamp_utc" not in audit_obj:
-                        audit_obj["timestamp_utc"] = time.strftime(
-                            "%Y-%m-%d %H:%M:%S UTC", time.gmtime(audit_obj.get("created_at") or time.time())
-                        )
-                    if "verdict" not in audit_obj:
-                        _, _, audit_obj["verdict"] = audit_engine.compute_audit_score(
-                            audit_obj.get("critical_count", 0),
-                            audit_obj.get("high_count", 0),
-                            audit_obj.get("medium_count", 0),
-                        )
-                    data = audit_engine.render_markdown_report(audit_obj).encode("utf-8")
-                    ctype = "text/markdown; charset=utf-8"
-                    ext = "md"
-                else:
-                    html_doc = audit_obj.get("html_report") or audit_engine.render_html_report(audit_obj)
-                    data = html_doc.encode("utf-8")
-                    ctype = "text/html; charset=utf-8"
-                    ext = "html"
-
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", ctype)
-                self.send_header("Content-Length", str(len(data)))
-                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-                if download:
-                    self.send_header("Content-Disposition", f'attachment; filename="athena-audit-{audit_id}.{ext}"')
-                self.end_headers()
-                self.wfile.write(data)
-                return
-
-            audit_id = rest.strip("/")
-            with AUDITS_LOCK:
-                live_audit = dict(AUDITS[audit_id]) if audit_id in AUDITS else None
-            if live_audit is not None:
-                payload = {k: v for k, v in live_audit.items() if k != "html_report"}
-                payload["report_url"] = f"/api/audit/{audit_id}/report"
-                self.send_json(payload)
-                return
-
-            persisted_audit = get_store().get_audit(audit_id)
-            if not persisted_audit:
-                self.send_json({"error": f"Audit '{audit_id}' not found"}, status=404)
-                return
-            payload = {k: v for k, v in persisted_audit.items() if k != "html_report"}
-            payload["status"] = "completed"
-            payload["report_url"] = f"/api/audit/{audit_id}/report"
-            self.send_json(payload)
+        if path.startswith("/api/soc/"):
+            self._handle_soc_get(path, parse_qs(url.query))
             return
 
         # 📁 Static Files (CSS, JS, SVG)
@@ -883,6 +821,11 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         path = url.path.rstrip("/")
+
+        # 🛡️ REST API: Mini-SIEM / SOC Actions
+        if path.startswith("/api/soc/"):
+            self._handle_soc_post(path)
+            return
 
         # 🚀 REST API: Execute Tool Subprocess
         if path == "/api/run":
@@ -1137,9 +1080,29 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
 
+    def do_PATCH(self):
+        url = urlparse(self.path)
+        path = url.path.rstrip("/")
+        if path.startswith("/api/soc/"):
+            self._handle_soc_patch(path)
+            return
+        self.send_json({"error": "Not Found"}, status=404)
+
+    def do_PUT(self):
+        self.do_PATCH()
+
     def do_DELETE(self):
         url = urlparse(self.path)
         path = url.path.rstrip("/")
+
+        # 🛡️ REST API: Stop & Remove Local Watcher
+        if path.startswith("/api/soc/watchers/"):
+            wid = path.removeprefix("/api/soc/watchers/").strip("/")
+            if not get_watcher_manager().remove_watcher(wid):
+                self.send_json({"error": f"Watcher '{wid}' not found"}, status=404)
+                return
+            self.send_json({"deleted": True, "id": wid})
+            return
 
         # 🗑️ REST API: Clear All / Team History
         if path == "/api/history":
@@ -1244,6 +1207,289 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 
+    def _read_json_body(self, max_bytes: int = 500_000, allow_empty: bool = False) -> dict | None:
+        raw_len = self.headers.get("Content-Length")
+        length = int(raw_len) if raw_len and raw_len.isdigit() else 0
+        if length == 0:
+            if allow_empty:
+                return {}
+            self.send_json({"error": "Empty request body"}, status=400)
+            return None
+        if length > max_bytes:
+            self.send_json({"error": "Payload too large"}, status=413)
+            return None
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception as exc:
+            self.send_json({"error": f"Invalid JSON payload: {exc}"}, status=400)
+            return None
+
+    def _resolve_tenant(self) -> extensions.TenantContext:
+        hdrs = {k: v for k, v in self.headers.items()}
+        return extensions.get_registry().resolve_tenant(hdrs)
+
+    def _handle_soc_get(self, path: str, qs: dict) -> None:
+        tenant = self._resolve_tenant()
+        ws = tenant.workspace_id
+        store = get_store()
+
+        if path == "/api/soc/overview":
+            ov = store.get_soc_overview(workspace_id=ws)
+            w_list = get_watcher_manager().list_watchers(workspace_id=ws)
+            ov["active_watchers"] = sum(1 for w in w_list if w["status"] == "running")
+            ov["total_watchers"] = len(w_list)
+            self.send_json(ov)
+            return
+
+        if path == "/api/soc/alerts":
+            raw_limit = qs.get("limit", ["100"])[0]
+            limit = int(raw_limit) if str(raw_limit).isdigit() else 100
+            items = store.list_findings(
+                severity=qs.get("severity", [None])[0],
+                tool=qs.get("tool", [None])[0],
+                team=qs.get("team", [None])[0],
+                mitre=qs.get("mitre", [None])[0],
+                job_id=qs.get("job_id", [None])[0],
+                query=qs.get("q", [None])[0],
+                limit=limit,
+                workspace_id=ws,
+            )
+            self.send_json({"items": items, "count": len(items), "workspace_id": ws})
+            return
+
+        if path == "/api/soc/iocs":
+            raw_limit = qs.get("limit", ["100"])[0]
+            raw_min = qs.get("min_hits", ["1"])[0]
+            items = store.list_iocs(
+                ioc_type=qs.get("type", [None])[0],
+                query=qs.get("q", [None])[0],
+                min_hits=int(raw_min) if str(raw_min).isdigit() else 1,
+                limit=int(raw_limit) if str(raw_limit).isdigit() else 100,
+                workspace_id=ws,
+            )
+            self.send_json({"items": items, "count": len(items), "workspace_id": ws})
+            return
+
+        if path.startswith("/api/soc/iocs/"):
+            ioc_val = unquote(path.removeprefix("/api/soc/iocs/").strip("/"))
+            piv = store.get_ioc_pivot(ioc_val, workspace_id=ws)
+            if not piv:
+                self.send_json({"error": f"IOC '{ioc_val}' not found"}, status=404)
+                return
+            self.send_json(piv)
+            return
+
+        if path == "/api/soc/incidents":
+            raw_limit = qs.get("limit", ["100"])[0]
+            items = store.list_incidents(
+                status=qs.get("status", [None])[0],
+                severity=qs.get("severity", [None])[0],
+                rule_id=qs.get("rule_id", [None])[0],
+                query=qs.get("q", [None])[0],
+                limit=int(raw_limit) if str(raw_limit).isdigit() else 100,
+                workspace_id=ws,
+            )
+            self.send_json({"items": items, "count": len(items), "workspace_id": ws})
+            return
+
+        if path.startswith("/api/soc/incidents/"):
+            rest = path.removeprefix("/api/soc/incidents/")
+            if rest.endswith("/report"):
+                inc_id = rest[: -len("/report")].strip("/")
+                inc = store.get_incident(inc_id, workspace_id=ws)
+                if not inc:
+                    self.send_json({"error": f"Incident '{inc_id}' not found"}, status=404)
+                    return
+                fmt = (qs.get("format", ["html"])[0] or "html").lower()
+                download = qs.get("download", ["0"])[0] in ("1", "true", "yes")
+                data, ctype, ext = siem_engine.export_incident_report(inc, fmt=fmt, context=tenant)
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                if download:
+                    self.send_header("Content-Disposition", f'attachment; filename="athena-incident-{inc_id}.{ext}"')
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            inc_id = rest.strip("/")
+            inc = store.get_incident(inc_id, workspace_id=ws)
+            if not inc:
+                self.send_json({"error": f"Incident '{inc_id}' not found"}, status=404)
+                return
+            self.send_json(inc)
+            return
+
+        if path == "/api/soc/watchers":
+            items = get_watcher_manager().list_watchers(workspace_id=ws)
+            self.send_json({
+                "items": items,
+                "count": len(items),
+                "allowed_tools": sorted(watchers.ALLOWED_WATCH_TOOLS.keys()),
+            })
+            return
+
+        self.send_json({"error": "Not Found"}, status=404)
+
+    def _handle_soc_post(self, path: str) -> None:
+        tenant = self._resolve_tenant()
+        ws = tenant.workspace_id
+        store = get_store()
+
+        if path == "/api/soc/incidents":
+            payload = self._read_json_body()
+            if payload is None:
+                return
+            title = str(payload.get("title") or "").strip()
+            if not title:
+                self.send_json({"error": "Field 'title' is required"}, status=400)
+                return
+            inc = store.create_incident(
+                title=title,
+                severity=str(payload.get("severity") or "HIGH"),
+                rule_id=str(payload.get("rule_id") or "MANUAL"),
+                primary_ioc=str(payload.get("primary_ioc") or ""),
+                mitre_tags=list(payload.get("mitre_tags") or []),
+                linked_job_ids=list(payload.get("linked_job_ids") or []),
+                linked_finding_ids=list(payload.get("linked_finding_ids") or []),
+                assignee=str(payload.get("assignee") or ""),
+                note=str(payload.get("note") or ""),
+                author=str(payload.get("author") or tenant.actor),
+                workspace_id=ws,
+            )
+            get_watcher_manager().publish("incident_update", {"action": "created", "incident": inc})
+            self.send_json(inc, status=201)
+            return
+
+        if path.startswith("/api/soc/incidents/") and path.endswith("/notes"):
+            inc_id = path.removeprefix("/api/soc/incidents/")[: -len("/notes")].strip("/")
+            payload = self._read_json_body()
+            if payload is None:
+                return
+            note_txt = str(payload.get("note") or "").strip()
+            if not note_txt:
+                self.send_json({"error": "Field 'note' is required"}, status=400)
+                return
+            author = str(payload.get("author") or tenant.actor)
+            action = str(payload.get("action") or "COMMENT")
+            res = store.add_incident_note(inc_id, note_txt, author=author, action=action)
+            if not res:
+                self.send_json({"error": f"Incident '{inc_id}' not found"}, status=404)
+                return
+            get_watcher_manager().publish("incident_update", {"action": "note_added", "incident_id": inc_id})
+            self.send_json(res, status=201)
+            return
+
+        if path == "/api/soc/correlate":
+            corr = siem_engine.run_correlation(store, workspace_id=ws)
+            if corr["incidents_created"] or corr["incidents_updated"]:
+                get_watcher_manager().publish("incident_update", {
+                    "action": "correlated",
+                    "incidents_created": corr["incidents_created"],
+                    "incidents_updated": corr["incidents_updated"],
+                })
+            self.send_json(corr)
+            return
+
+        if path == "/api/soc/demo-scenario":
+            res = siem_engine.load_demo_scenario(store, workspace_id=ws)
+            get_watcher_manager().publish("incident_update", {
+                "action": "demo_loaded",
+                "incidents_created": res["correlation"]["incidents_created"],
+            })
+            self.send_json(res)
+            return
+
+        if path == "/api/soc/watchers":
+            payload = self._read_json_body()
+            if payload is None:
+                return
+            tool = str(payload.get("tool") or "").strip().lower()
+            target = str(payload.get("target") or "").strip()
+            interval = float(payload.get("interval") or payload.get("interval_sec") or 15.0)
+            max_cycles_raw = payload.get("max_cycles")
+            max_cycles = int(max_cycles_raw) if max_cycles_raw is not None else None
+            try:
+                rec = get_watcher_manager().start_watcher(
+                    tool=tool,
+                    target=target,
+                    interval=interval,
+                    workspace_id=ws,
+                    max_cycles=max_cycles,
+                )
+            except ValueError as exc:
+                self.send_json({"error": str(exc)}, status=400)
+                return
+            self.send_json(rec, status=201)
+            return
+
+        self.send_json({"error": "Not Found"}, status=404)
+
+    def _handle_soc_patch(self, path: str) -> None:
+        if not path.startswith("/api/soc/incidents/"):
+            self.send_json({"error": "Not Found"}, status=404)
+            return
+        inc_id = path.removeprefix("/api/soc/incidents/").strip("/")
+        payload = self._read_json_body()
+        if payload is None:
+            return
+        tenant = self._resolve_tenant()
+        try:
+            updated = get_store().update_incident(
+                inc_id,
+                status=payload.get("status"),
+                severity=payload.get("severity"),
+                assignee=payload.get("assignee"),
+                author=str(payload.get("author") or tenant.actor),
+                note=str(payload.get("note") or ""),
+                workspace_id=tenant.workspace_id,
+            )
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, status=400)
+            return
+        if not updated:
+            self.send_json({"error": f"Incident '{inc_id}' not found"}, status=404)
+            return
+        get_watcher_manager().publish("incident_update", {"action": "updated", "incident_id": inc_id, "status": updated["status"]})
+        self.send_json(updated)
+
+    def handle_soc_stream(self, qs: dict) -> None:
+        """Real-time SSE stream pushing SOC overview snapshots, watcher hits, and incident updates."""
+        tenant = self._resolve_tenant()
+        ws = tenant.workspace_id
+        once = qs.get("once", ["0"])[0] in ("1", "true", "yes")
+        mgr = get_watcher_manager()
+        sub_q = mgr.subscribe()
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+        def _send_ev(name: str, payload: dict) -> None:
+            frame = f"event: {name}\ndata: {json.dumps(payload)}\n\n".encode("utf-8")
+            self.wfile.write(frame)
+            self.wfile.flush()
+
+        try:
+            ov = get_store().get_soc_overview(workspace_id=ws)
+            _send_ev("snapshot", {"overview": ov, "watchers": mgr.list_watchers(workspace_id=ws)})
+            if once:
+                return
+            while True:
+                try:
+                    ev_name, ev_payload = sub_q.get(timeout=15.0)
+                    _send_ev(ev_name, ev_payload)
+                except queue.Empty:
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+        finally:
+            mgr.unsubscribe(sub_q)
+
     def serve_template(self, filename: str) -> None:
         """Serve an HTML template file."""
         tmpl = TEMPLATES_DIR / filename
@@ -1347,6 +1593,7 @@ Press Ctrl+C to stop the server.
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n[*] Shutting down Athena-Web server cleanly...")
+        reset_watcher_manager()
         httpd.server_close()
         print("[*] Server stopped. Goodbye.")
 

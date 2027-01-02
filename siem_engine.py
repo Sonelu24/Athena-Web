@@ -18,10 +18,12 @@ Shared identically between Athena-Web and Athena-CLI:
 from __future__ import annotations
 
 import hashlib
+import html as html_lib
 import ipaddress
 import json
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -1007,3 +1009,311 @@ def sync_databases(
         "iocs_linked": indexed_iocs,
         "correlation": corr,
     }
+
+
+# -------------------------------------------- One-Click Intrusion Demo Scenario
+DEMO_ATTACKER_IP = "203.0.113.77"
+DEMO_WEBSHELL_SHA256 = "d4f8a21c90b7e34561a8f0c2e9d7b3a15c8e4f20a9b6c3d1e7f5a0b2c4d6e8f1"
+
+
+def load_demo_scenario(
+    store: HistoryStore,
+    *,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+    rules_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """
+    Loads a deterministic 6-sensor multi-stage breach simulation (ssh, weblog,
+    php2shell-detect, pcap, live-ir, portscan) sharing attacker IOCs so CORR-001..004
+    trigger immediately for showcase, training, and automated testing.
+    """
+    now = time.time()
+    scenario_jobs = [
+        {
+            "id": f"demo_soc_{workspace_id}_ssh",
+            "source": "demo-scenario",
+            "tool": "ssh",
+            "tool_name": "SSH & Auth Log Analyzer",
+            "team": "blue",
+            "args": ["/var/log/auth.log", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 300,
+            "finished_at": now - 299,
+            "duration": 0.41,
+            "output": (
+                f"[CRITICAL] [COMPROMISED] SSH brute-force followed by accepted root login from {DEMO_ATTACKER_IP} [MITRE T1078]\n"
+                f"[HIGH] Password spraying burst from {DEMO_ATTACKER_IP} targeting 14 accounts [MITRE T1110.003]\n"
+            ),
+        },
+        {
+            "id": f"demo_soc_{workspace_id}_weblog",
+            "source": "demo-scenario",
+            "tool": "weblog",
+            "tool_name": "Web & WAF Log Forensics Hunter",
+            "team": "blue",
+            "args": ["/var/log/nginx/access.log", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 240,
+            "finished_at": now - 239,
+            "duration": 0.52,
+            "output": (
+                f"[CRITICAL] SQL Injection (SQLi) [Evasion-Obfuscated] from {DEMO_ATTACKER_IP} -> GET /api/items?id=1%20UN/**/ION [HTTP 200] [MITRE T1190]\n"
+                f"[CRITICAL] Periodic POST C2 beacon from {DEMO_ATTACKER_IP} -> /var/www/html/uploads/avatar_upload.php (6 hits, 30.0s interval) [MITRE T1505.003]\n"
+                f"[HIGH] EXPOSED sensitive artifact /.env accessed by {DEMO_ATTACKER_IP} (HTTP 200, 1420B) [MITRE T1552.001]\n"
+            ),
+        },
+        {
+            "id": f"demo_soc_{workspace_id}_php2shell",
+            "source": "demo-scenario",
+            "tool": "sig-scan",
+            "tool_name": "YARA-Style Signature Scanner",
+            "team": "blue",
+            "args": ["/var/www/html/uploads", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 180,
+            "finished_at": now - 179,
+            "duration": 0.36,
+            "output": (
+                f"[CRITICAL] Rule PHP_Polyglot_WebShell matched /var/www/html/uploads/avatar_upload.php sha256={DEMO_WEBSHELL_SHA256} [MITRE T1505.003]\n"
+                f"[HIGH] Embedded C2 callback hxxps://c2-drop[.]example/gate.php in /var/www/html/uploads/avatar_upload.php [MITRE T1071.001]\n"
+            ),
+        },
+        {
+            "id": f"demo_soc_{workspace_id}_pcap",
+            "source": "demo-scenario",
+            "tool": "pcap",
+            "tool_name": "PCAP Threat Hunter",
+            "team": "blue",
+            "args": ["perimeter_capture.pcapng", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 120,
+            "finished_at": now - 119,
+            "duration": 0.44,
+            "output": (
+                f"[ALERT] C2 Heartbeat 10.0.0.15 -> {DEMO_ATTACKER_IP}:4444 (12 beacons, every ~30.0s, jitter 1.2%) [MITRE T1071.001]\n"
+                f"[ALERT] SYN scan from {DEMO_ATTACKER_IP} -> 10.0.0.15: 24 ports probed [MITRE T1046]\n"
+            ),
+        },
+        {
+            "id": f"demo_soc_{workspace_id}_liveir",
+            "source": "demo-scenario",
+            "tool": "live-ir",
+            "tool_name": "Live IR Volatile Collector",
+            "team": "blue",
+            "args": ["--quick", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 60,
+            "finished_at": now - 59,
+            "duration": 0.38,
+            "output": (
+                f"[CRITICAL] Suspicious Outbound C2 Socket (php-fpm, PID 4412) 10.0.0.15:52110 -> {DEMO_ATTACKER_IP}:4444 (ESTABLISHED) [MITRE T1049]\n"
+                f"[HIGH] Suspicious Cron Persistence Entry executing /var/www/html/uploads/avatar_upload.php sha256={DEMO_WEBSHELL_SHA256} [MITRE T1053]\n"
+                f"[HIGH] Active Listening Socket 0.0.0.0:6379 (redis-server, PID 1102) [MITRE T1049]\n"
+            ),
+        },
+        {
+            "id": f"demo_soc_{workspace_id}_portscan",
+            "source": "demo-scenario",
+            "tool": "portscan",
+            "tool_name": "Stealth Origin & Port Auditor",
+            "team": "red",
+            "args": ["app.example.com", "--mode", "whisper", "(demo-scenario)"],
+            "status": "completed",
+            "exit_code": 0,
+            "created_at": now - 30,
+            "finished_at": now - 29,
+            "duration": 0.61,
+            "output": (
+                "[CRITICAL] 203.0.113.50:6379/TCP (Redis) - Unauthenticated Redis accepts anonymous PING/commands [MITRE T1190]\n"
+                "           Banner: +PONG\n"
+                "[HIGH] 203.0.113.50:2375/TCP (Docker-API) - Unauthenticated Docker Engine API exposed [MITRE T1610]\n"
+            ),
+        },
+    ]
+
+    total_findings = 0
+    total_iocs = 0
+    for job in scenario_jobs:
+        store.insert_job(job, workspace_id=workspace_id)
+        ing = ingest_job_telemetry(store, job, run_correlate=False, workspace_id=workspace_id)
+        total_findings += ing["findings_inserted"]
+        total_iocs += ing["iocs_linked"]
+
+    corr = run_correlation(store, workspace_id=workspace_id, rules_path=rules_path)
+    return {
+        "scenario": "Multi-Stage Web-to-Host Intrusion & Redis Exposure Simulation",
+        "workspace_id": workspace_id,
+        "jobs_loaded": len(scenario_jobs),
+        "findings_indexed": total_findings,
+        "iocs_linked": total_iocs,
+        "correlation": corr,
+        "overview": store.get_soc_overview(workspace_id=workspace_id),
+    }
+
+
+# ------------------------------------ Standalone Incident Case Report Renderers
+def _fmt_utc(ts: float | None) -> str:
+    if not ts:
+        return "N/A"
+    return datetime.fromtimestamp(float(ts), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def render_incident_markdown(incident: dict[str, Any]) -> str:
+    """Renders a standalone Incident Response Case Report in Markdown."""
+    mitre_str = ", ".join(incident.get("mitre_tags") or []) or "None"
+    jobs_str = ", ".join(f"`{j}`" for j in (incident.get("linked_job_ids") or [])) or "None"
+    lines = [
+        f"# Athena SOC Incident Case Report: {incident['id']}",
+        "",
+        f"- **Title:** {incident['title']}",
+        f"- **Severity:** `{incident['severity']}`",
+        f"- **Status:** `{incident['status']}`",
+        f"- **Correlation Rule:** `{incident['rule_id']}`",
+        f"- **Primary IOC / Entity:** `{incident.get('primary_ioc') or 'N/A'}`",
+        f"- **Assignee:** `{incident.get('assignee') or 'Unassigned'}`",
+        f"- **MITRE ATT&CK:** `{mitre_str}`",
+        f"- **Linked Jobs:** {jobs_str}",
+        f"- **Created (UTC):** `{_fmt_utc(incident.get('created_at'))}`",
+        f"- **Updated (UTC):** `{_fmt_utc(incident.get('updated_at'))}`",
+        f"- **Closed (UTC):** `{_fmt_utc(incident.get('closed_at'))}`",
+        "",
+        f"## Linked Correlated Findings ({len(incident.get('findings') or [])})",
+        "",
+    ]
+
+    findings = incident.get("findings") or []
+    if findings:
+        lines.append("| Severity | Tool | MITRE | Asset | Finding |")
+        lines.append("|---|---|---|---|---|")
+        for f in findings:
+            title_safe = str(f["title"]).replace("|", "/")
+            lines.append(
+                f"| **{f['severity']}** | `{f['tool']}` | `{f.get('mitre_id') or '-'}` | `{f.get('asset') or '-'}` | {title_safe} |"
+            )
+    else:
+        lines.append("_No individual finding rows linked directly to this ticket._")
+
+    lines.extend(["", f"## Investigation Timeline & Analyst Notes ({len(incident.get('notes') or [])})", ""])
+    for n in incident.get("notes") or []:
+        lines.append(f"- `{_fmt_utc(n.get('created_at'))}` **{n.get('author', 'analyst')}** (`{n.get('action', 'COMMENT')}`): {n.get('note', '')}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_incident_html(incident: dict[str, Any]) -> str:
+    """Renders a self-contained, Print-to-PDF ready Cobalt-Slate SOC Incident Case Report."""
+    sev = str(incident.get("severity", "HIGH")).upper()
+    sev_color = {
+        "CRITICAL": "#ef4444",
+        "HIGH": "#f97316",
+        "MEDIUM": "#eab308",
+        "LOW": "#38bdf8",
+    }.get(sev, "#94a3b8")
+
+    mitre_pills = "".join(
+        f'<span class="pill">{html_lib.escape(m)}</span>' for m in (incident.get("mitre_tags") or [])
+    ) or '<span class="muted">None</span>'
+
+    finding_rows = []
+    for f in incident.get("findings") or []:
+        finding_rows.append(
+            "<tr>"
+            f"<td><span class='sev sev-{html_lib.escape(f['severity'].lower())}'>{html_lib.escape(f['severity'])}</span></td>"
+            f"<td><code>{html_lib.escape(f['tool'])}</code></td>"
+            f"<td><code>{html_lib.escape(f.get('mitre_id') or '-')}</code></td>"
+            f"<td><code>{html_lib.escape(f.get('asset') or '-')}</code></td>"
+            f"<td>{html_lib.escape(f['title'])}</td>"
+            "</tr>"
+        )
+    findings_html = (
+        "<table><thead><tr><th>Severity</th><th>Sensor</th><th>MITRE</th><th>Asset</th><th>Detail</th></tr></thead>"
+        f"<tbody>{''.join(finding_rows)}</tbody></table>"
+        if finding_rows
+        else "<p class='muted'>No individual findings linked to this incident.</p>"
+    )
+
+    notes_html = "".join(
+        "<div class='note'>"
+        f"<div class='note-meta'><span>{html_lib.escape(_fmt_utc(n.get('created_at')))}</span>"
+        f"<span><strong>{html_lib.escape(str(n.get('author', 'analyst')))}</strong> &middot; {html_lib.escape(str(n.get('action', 'COMMENT')))}</span></div>"
+        f"<div class='note-body'>{html_lib.escape(str(n.get('note', '')))}</div>"
+        "</div>"
+        for n in (incident.get("notes") or [])
+    ) or "<p class='muted'>No analyst notes recorded yet.</p>"
+
+    return (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+        f"<title>Athena SOC Case Report - {html_lib.escape(incident['id'])}</title>"
+        "<style>"
+        "body{margin:0;padding:28px;background:#090d16;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}"
+        ".wrap{max-width:980px;margin:0 auto}"
+        ".hdr{background:#0f172a;border:1px solid #1e293b;border-top:4px solid #2563eb;border-radius:10px;padding:22px;margin-bottom:20px}"
+        ".eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#38bdf8;font-weight:700}"
+        "h1{margin:6px 0 10px;font-size:22px;color:#f8fafc}"
+        ".badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}"
+        ".badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#1e293b;color:#e2e8f0;border:1px solid #334155}"
+        f".badge-sev{{background:{sev_color}22;color:{sev_color};border-color:{sev_color}66}}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}"
+        ".card{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:14px}"
+        ".k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8}"
+        ".v{font-size:14px;font-weight:600;color:#f1f5f9;margin-top:4px;word-break:break-word}"
+        ".section{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:18px;margin-bottom:18px}"
+        "h2{margin:0 0 12px;font-size:15px;color:#38bdf8;letter-spacing:.04em;text-transform:uppercase}"
+        "table{width:100%;border-collapse:collapse;font-size:13px}"
+        "th,td{padding:8px 10px;border-bottom:1px solid #1e293b;text-align:left;vertical-align:top}"
+        "th{color:#94a3b8;font-size:11px;text-transform:uppercase}"
+        ".sev{padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700}"
+        ".sev-critical{background:#ef444425;color:#f87171}.sev-high{background:#f9731625;color:#fb923c}"
+        ".sev-medium{background:#eab30825;color:#facc15}.sev-low{background:#38bdf825;color:#38bdf8}"
+        ".pill{display:inline-block;padding:2px 8px;margin:2px 4px 2px 0;border-radius:4px;background:#1d4ed826;border:1px solid #2563eb66;color:#93c5fd;font-size:12px;font-family:monospace}"
+        ".note{border-left:3px solid #2563eb;padding:8px 12px;margin-bottom:10px;background:#111c33;border-radius:0 6px 6px 0}"
+        ".note-meta{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px}"
+        ".note-body{font-size:13px;color:#e2e8f0}.muted{color:#64748b;font-size:13px}code{font-family:ui-monospace,Consolas,monospace;color:#7dd3fc}"
+        "@media print{body{background:#fff;color:#0f172a}.hdr,.card,.section{background:#fff;border-color:#cbd5e1}h1,.v,.note-body{color:#0f172a}code{color:#1d4ed8}.note{background:#f8fafc}}"
+        "</style></head><body><div class='wrap'>"
+        "<div class='hdr'>"
+        "<div class='eyebrow'>Athena Mini-SIEM &middot; Incident Response Case Report</div>"
+        f"<h1>{html_lib.escape(incident['id'])} - {html_lib.escape(incident['title'])}</h1>"
+        "<div class='badges'>"
+        f"<span class='badge badge-sev'>{html_lib.escape(sev)}</span>"
+        f"<span class='badge'>Status: {html_lib.escape(str(incident['status']))}</span>"
+        f"<span class='badge'>Rule: {html_lib.escape(str(incident['rule_id']))}</span>"
+        f"<span class='badge'>Assignee: {html_lib.escape(str(incident.get('assignee') or 'Unassigned'))}</span>"
+        "</div></div>"
+        "<div class='grid'>"
+        f"<div class='card'><div class='k'>Primary IOC / Entity</div><div class='v'><code>{html_lib.escape(str(incident.get('primary_ioc') or 'N/A'))}</code></div></div>"
+        f"<div class='card'><div class='k'>Created (UTC)</div><div class='v'>{html_lib.escape(_fmt_utc(incident.get('created_at')))}</div></div>"
+        f"<div class='card'><div class='k'>Last Updated (UTC)</div><div class='v'>{html_lib.escape(_fmt_utc(incident.get('updated_at')))}</div></div>"
+        f"<div class='card'><div class='k'>MITRE ATT&amp;CK</div><div class='v'>{mitre_pills}</div></div>"
+        "</div>"
+        f"<div class='section'><h2>Correlated Evidence ({len(incident.get('findings') or [])})</h2>{findings_html}</div>"
+        f"<div class='section'><h2>Investigation Timeline ({len(incident.get('notes') or [])})</h2>{notes_html}</div>"
+        "</div></body></html>"
+    )
+
+
+def export_incident_report(
+    incident: dict[str, Any],
+    fmt: str = "html",
+    context: TenantContext | None = None,
+) -> tuple[bytes, str, str]:
+    """
+    Exports an incident report as (bytes, content_type, extension).
+    Checks registered extensions.ReportExporter plugins first (e.g. v3 Premium PDF/DOCX).
+    """
+    clean_fmt = (fmt or "html").strip().lower()
+    plugin = get_registry().get_report_exporter(clean_fmt)
+    if plugin is not None:
+        return plugin.render(incident, context=context), plugin.content_type, clean_fmt
+    if clean_fmt == "json":
+        return json.dumps(incident, indent=2, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", "json"
+    if clean_fmt in ("md", "markdown"):
+        return render_incident_markdown(incident).encode("utf-8"), "text/markdown; charset=utf-8", "md"
+    return render_incident_html(incident).encode("utf-8"), "text/html; charset=utf-8", "html"
+
