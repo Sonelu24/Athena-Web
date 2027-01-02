@@ -789,37 +789,11 @@ header.site-header .container {
   filter: drop-shadow(0 0 24px rgba(168, 85, 247, 0.16));
 }
 
-.hero-greek-signature {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  margin-top: -0.95rem;
-  margin-bottom: 0.85rem;
-}
-
-.hero-greek-signature .sig-line {
-  width: 44px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--greek-gold-border));
-}
-.hero-greek-signature .sig-line.right {
-  background: linear-gradient(90deg, var(--greek-gold-border), transparent);
-}
-.hero-greek-signature .sig-text {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--greek-gold);
-}
-
 .hero-subtitle {
   font-size: 0.96rem;
   color: var(--text-muted);
   max-width: 640px;
-  margin: 0 auto 1.35rem auto;
+  margin: -0.35rem auto 1.35rem auto;
 }
 
 /* KPI Strip */
@@ -1791,10 +1765,288 @@ footer.site-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
   flex-wrap: wrap;
   font-size: 0.78rem;
   color: var(--text-dark);
+}
+
+.footer-meta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.footer-meta-sub {
+  font-size: 0.74rem;
+  color: var(--text-dark);
+  opacity: 0.85;
+}
+
+/* Cybersecurity HUD "BUILT BY MOCANU" Footer Badge (per-page wing accents) */
+@keyframes mocanu-beam {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes mocanu-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes mocanu-glint {
+  0%, 68% { transform: translateX(-180%) skewX(-24deg); }
+  100% { transform: translateX(420%) skewX(-24deg); }
+}
+
+@keyframes mocanu-led-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--mb-primary); }
+  50% { opacity: 0.45; box-shadow: 0 0 2px var(--mb-primary); }
+}
+
+.mocanu-badge {
+  --mb-primary: #a855f7;
+  --mb-mid: #f3e8ff;
+  --mb-secondary: #c084fc;
+  --mb-hi: #f5d0fe;
+  --mb-glow: rgba(168, 85, 247, 0.34);
+  --mb-glow-hover: rgba(168, 85, 247, 0.68);
+  --mb-scan: rgba(168, 85, 247, 0.22);
+  --mb-border-idle: rgba(168, 85, 247, 0.24);
+  --mb-arrow: rgba(192, 132, 252, 0.82);
+
+  position: relative;
+  display: inline-flex;
+  user-select: none;
+  cursor: pointer;
+  text-decoration: none;
+  filter: drop-shadow(0 0 9px var(--mb-glow));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.mocanu-badge:hover {
+  transform: translateY(-1px) scale(1.025);
+  filter: drop-shadow(0 0 16px var(--mb-glow-hover));
+}
+
+.mocanu-badge:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.mocanu-badge:focus-visible {
+  outline: 2px solid var(--mb-primary);
+  outline-offset: 3px;
+}
+
+.mocanu-badge--red,
+body.red-wing .mocanu-badge {
+  --mb-primary: #ef4444;
+  --mb-mid: #fee2e2;
+  --mb-secondary: #f87171;
+  --mb-hi: #fecaca;
+  --mb-glow: rgba(239, 68, 68, 0.36);
+  --mb-glow-hover: rgba(239, 68, 68, 0.7);
+  --mb-scan: rgba(239, 68, 68, 0.24);
+  --mb-border-idle: rgba(239, 68, 68, 0.28);
+  --mb-arrow: rgba(248, 113, 113, 0.85);
+}
+
+.mocanu-badge--blue,
+body.blue-wing .mocanu-badge {
+  --mb-primary: #0ea5e9;
+  --mb-mid: #e0f2fe;
+  --mb-secondary: #38bdf8;
+  --mb-hi: #bae6fd;
+  --mb-glow: rgba(14, 165, 233, 0.36);
+  --mb-glow-hover: rgba(14, 165, 233, 0.7);
+  --mb-scan: rgba(14, 165, 233, 0.24);
+  --mb-border-idle: rgba(14, 165, 233, 0.28);
+  --mb-arrow: rgba(56, 189, 248, 0.85);
+}
+
+.mocanu-badge--soc,
+body.soc-wing .mocanu-badge {
+  --mb-primary: #2563eb;
+  --mb-mid: #dbeafe;
+  --mb-secondary: #60a5fa;
+  --mb-hi: #bfdbfe;
+  --mb-glow: rgba(37, 99, 235, 0.42);
+  --mb-glow-hover: rgba(56, 189, 248, 0.72);
+  --mb-scan: rgba(56, 189, 248, 0.24);
+  --mb-border-idle: rgba(59, 130, 246, 0.3);
+  --mb-arrow: rgba(96, 165, 250, 0.88);
+}
+
+/* Tactical chamfered armor chassis */
+.mocanu-badge-frame {
+  position: relative;
+  display: inline-flex;
+  padding: 1.5px;
+  overflow: hidden;
+  background: var(--mb-border-idle);
+  clip-path: polygon(
+    9px 0,
+    100% 0,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0 100%,
+    0 9px
+  );
+}
+
+.mocanu-beam-rotator {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  aspect-ratio: 1 / 1;
+  opacity: 0.9;
+  background-image: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 205deg,
+    var(--mb-primary) 280deg,
+    var(--mb-hi) 330deg,
+    transparent 360deg
+  );
+  animation: mocanu-beam 4.4s linear infinite;
+  transition: opacity 0.3s ease;
+}
+
+.mocanu-badge:hover .mocanu-beam-rotator {
+  opacity: 1;
+}
+
+.mocanu-badge-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.46rem;
+  padding: 0.4rem 0.88rem 0.4rem 0.68rem;
+  overflow: hidden;
+  background-color: #060911;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Razor cyber-scanner laser sweep */
+.mocanu-glint-sweep {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2.75rem;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--mb-scan),
+    rgba(255, 255, 255, 0.22),
+    var(--mb-scan),
+    transparent
+  );
+  animation: mocanu-glint 5s ease-in-out infinite;
+}
+
+.mocanu-badge-logo {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.28));
+}
+
+.mocanu-badge-sep {
+  position: relative;
+  width: 1px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.mocanu-badge-led {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mb-primary);
+  flex-shrink: 0;
+  animation: mocanu-led-pulse 2.2s ease-in-out infinite;
+}
+
+.mocanu-badge-prefix {
+  position: relative;
+  color: #94a3b8;
+}
+
+.mocanu-text-shimmer {
+  position: relative;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  background-image: linear-gradient(
+    90deg,
+    var(--mb-primary),
+    var(--mb-mid),
+    var(--mb-secondary)
+  );
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mocanu-shimmer 3.8s ease-in-out infinite;
+  transition: letter-spacing 0.28s ease;
+}
+
+.mocanu-badge:hover .mocanu-text-shimmer {
+  letter-spacing: 0.16em;
+}
+
+.mocanu-badge-arrow {
+  position: relative;
+  width: 0.68rem;
+  height: 0.68rem;
+  flex-shrink: 0;
+  color: var(--mb-arrow);
+  transition: transform 0.28s ease, color 0.28s ease;
+}
+
+.mocanu-badge:hover .mocanu-badge-arrow {
+  transform: translate(2px, -2px);
+  color: var(--mb-hi);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mocanu-beam-rotator,
+  .mocanu-text-shimmer,
+  .mocanu-glint-sweep,
+  .mocanu-badge-led {
+    animation: none;
+  }
 }
 
 /* ==========================================================================
