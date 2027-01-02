@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Athena | SOC Mini-SIEM</title>
+  <link rel="stylesheet" href="/static/style.css?v=20270102a">
+</head>
+<body class="meander-canvas soc-wing">
+
+  <!-- Compact 58px Navigation Bar -->
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="/" class="brand-link">
+        <img src="/static/nav-soc.png?v=20270102a" alt="Athena SOC Mini-SIEM Logo" decoding="sync" class="brand-logo-img">
+        <span class="brand-divider"></span>
+        <span class="brand-context-tag" style="color: var(--soc-400);">SOC Mini-SIEM</span>
+      </a>
+
+      <div class="nav-pills">
+        <div class="status-pill tabular soc-live-pill">
+          <span class="status-dot soc-live-dot" id="soc-sse-dot"></span>
+          <span id="soc-sse-label">Live SSE &bull; Connecting...</span>
+        </div>
+        <a href="/" class="nav-link-btn btn-hub">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>The Hub</span>
+        </a>
+        <a href="/red" class="nav-link-btn btn-red">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>Offensive</span>
+        </a>
+        <a href="/blue" class="nav-link-btn btn-blue">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Defensive</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="meander-ribbon soc"></div>
+
+  <main class="container soc-main">
+    <!-- Blue Command Header & Quick Actions -->
+    <section class="soc-header-bar">
+      <div class="soc-header-left">
+        <div class="soc-eyebrow">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>Blue Command &bull; Cross-Tool Mini-SIEM &amp; Incident Response</span>
+        </div>
+        <h1 class="soc-title">Security Operations Center</h1>
+        <p class="soc-subtitle">Real-time cross-sensor correlation (CORR-001..005), IOC entity pivot graph, case management, and local continuous watchers.</p>
+      </div>
+      <div class="soc-header-actions">
+        <button type="button" class="btn-soc-primary" id="btn-load-demo" onclick="loadIntrusionDemo()">
+          <svg class="svg-ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Load Intrusion Demo</span>
+        </button>
+        <button type="button" class="nav-icon-btn" onclick="triggerCorrelation()">
+          <svg class="svg-ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Correlate</span>
+        </button>
+        <button type="button" class="nav-icon-btn" onclick="openNewIncidentModal()">
+          <svg class="svg-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Incident</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5-Card KPI Telemetry Strip -->
+    <section class="soc-kpi-grid" aria-label="SOC Key Performance Indicators">
+      <div class="soc-kpi-card kpi-open">
+        <div>
+          <div class="soc-kpi-num tabular" id="kpi-open-incidents">0</div>
+          <div class="soc-kpi-label">Open Incidents</div>
+        </div>
+        <div class="soc-kpi-ico">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+
+      <div class="soc-kpi-card kpi-crit">
+        <div>
+          <div class="soc-kpi-num tabular" id="kpi-critical-alerts">0</div>
+          <div class="soc-kpi-label">Critical Alerts</div>
+        </div>
+        <div class="soc-kpi-ico">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+
+      <div class="soc-kpi-card kpi-ioc">
+        <div>
+          <div class="soc-kpi-num tabular" id="kpi-correlated-iocs">0</div>
+          <div class="soc-kpi-label">Correlated IOCs</div>
+        </div>
+        <div class="soc-kpi-ico">
+          <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><line x1="8.7" y1="10.7" x2="15.3" y2="7.3"/><line x1="8.7" y1="13.3" x2="15.3" y2="16.7"/></svg>
+        </div>
+      </div>
+
+      <div class="soc-kpi-card kpi-mitre">
+        <div>
+          <div class="soc-kpi-num tabular" id="kpi-mitre-count">0</div>
+          <div class="soc-kpi-label">MITRE Techniques</div>
+        </div>
+        <div class="soc-kpi-ico">
+          <svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+      </div>
+
+      <div class="soc-kpi-card kpi-watch">
+        <div>
+          <div class="soc-kpi-num tabular" id="kpi-active-watchers">0</div>
+          <div class="soc-kpi-label">Active Watchers</div>
+        </div>
+        <div class="soc-kpi-ico">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pure Inline SVG Visual Analytics Row -->
+    <section class="soc-analytics-grid">
+      <!-- Severity Timeline Chart -->
+      <div class="soc-card">
+        <div class="soc-card-head">
+          <div>
+            <div class="soc-card-title">Severity Timeline Distribution</div>
+            <div class="soc-card-sub">Stacked finding velocity across 12 chronological buckets (hover bars for counts)</div>
+          </div>
+          <div class="soc-legend">
+            <span class="leg-item"><i class="leg-dot sev-bg-critical"></i>CRIT</span>
+            <span class="leg-item"><i class="leg-dot sev-bg-high"></i>HIGH</span>
+            <span class="leg-item"><i class="leg-dot sev-bg-medium"></i>MED</span>
+            <span class="leg-item"><i class="leg-dot sev-bg-low"></i>LOW</span>
+          </div>
+        </div>
+        <div class="soc-chart-wrap" id="soc-timeline-wrap">
+          <svg id="soc-timeline-svg" class="soc-timeline-svg" viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Severity Timeline Chart"></svg>
+          <div id="soc-chart-tooltip" class="soc-chart-tooltip" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Interactive MITRE ATT&CK Matrix Strip -->
+      <div class="soc-card">
+        <div class="soc-card-head">
+          <div>
+            <div class="soc-card-title">MITRE ATT&amp;CK Coverage Matrix</div>
+            <div class="soc-card-sub">Click any detected technique to filter the Alert Stream live</div>
+          </div>
+          <button type="button" id="btn-clear-mitre" class="terminal-btn" style="display:none;" onclick="clearMitreFilter()">Clear Filter</button>
+        </div>
+        <div id="soc-mitre-strip" class="soc-mitre-strip">
+          <div class="soc-empty-inline">No MITRE ATT&amp;CK techniques recorded yet. Run a scan or click Load Intrusion Demo.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main SOC Workspace: Left Rail Tabs + Right Investigation Pane -->
+    <section class="soc-workspace-grid">
+      <!-- Left Rail -->
+      <aside class="soc-rail">
+        <div class="soc-tab-bar" role="tablist">
+          <button type="button" class="soc-tab-btn is-active" data-tab="incidents" onclick="switchSocTab('incidents')">
+            <span>Incidents</span>
+            <span class="soc-tab-badge tabular" id="badge-incidents">0</span>
+          </button>
+          <button type="button" class="soc-tab-btn" data-tab="alerts" onclick="switchSocTab('alerts')">
+            <span>Alerts</span>
+            <span class="soc-tab-badge tabular" id="badge-alerts">0</span>
+          </button>
+          <button type="button" class="soc-tab-btn" data-tab="iocs" onclick="switchSocTab('iocs')">
+            <span>IOC Pivot</span>
+            <span class="soc-tab-badge tabular" id="badge-iocs">0</span>
+          </button>
+          <button type="button" class="soc-tab-btn" data-tab="watchers" onclick="switchSocTab('watchers')">
+            <span>Watchers</span>
+            <span class="soc-tab-badge tabular" id="badge-watchers">0</span>
+          </button>
+        </div>
+
+        <div class="soc-rail-filters" id="soc-rail-filters">
+          <input type="text" id="soc-search-input" class="tool-rail-search" placeholder="Filter queue..." oninput="onSocFilterChange()">
+          <select id="soc-secondary-filter" class="soc-filter-select" onchange="onSocFilterChange()"></select>
+        </div>
+
+        <div class="soc-queue-list" id="soc-queue-list">
+          <div class="soc-empty-inline">Loading SOC telemetry...</div>
+        </div>
+      </aside>
+
+      <!-- Right Investigation & Action Workspace -->
+      <div class="soc-workspace-panel" id="soc-workspace-panel">
+        <div class="soc-empty-state">
+          <svg class="svg-ico soc-empty-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <h3>Ready for Investigation</h3>
+          <p>Select an incident, alert, IOC, or watcher from the left rail, or click <strong>Load Intrusion Demo</strong> to populate a realistic 6-sensor breach chain.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manual Incident Modal -->
+  <div id="new-incident-modal" class="soc-modal-backdrop" style="display:none;" onclick="if(event.target===this) closeNewIncidentModal()">
+    <div class="soc-modal-card">
+      <div class="soc-modal-head">
+        <h3>Create Manual SOC Incident</h3>
+        <button type="button" class="terminal-btn" onclick="closeNewIncidentModal()">Close</button>
+      </div>
+      <form id="new-incident-form" onsubmit="submitNewIncident(event)" class="soc-form-stack">
+        <label class="soc-field">
+          <span>Incident Title *</span>
+          <input type="text" id="new-inc-title" required placeholder="e.g. Suspected lateral movement from web host">
+        </label>
+        <div class="soc-form-row">
+          <label class="soc-field">
+            <span>Severity</span>
+            <select id="new-inc-severity">
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH" selected>HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+          </label>
+          <label class="soc-field">
+            <span>Primary IOC / Asset</span>
+            <input type="text" id="new-inc-ioc" placeholder="e.g. 203.0.113.77">
+          </label>
+        </div>
+        <div class="soc-form-row">
+          <label class="soc-field">
+            <span>MITRE Tags (comma-separated)</span>
+            <input type="text" id="new-inc-mitre" placeholder="T1190, T1505.003">
+          </label>
+          <label class="soc-field">
+            <span>Assignee</span>
+            <input type="text" id="new-inc-assignee" placeholder="analyst">
+          </label>
+        </div>
+        <label class="soc-field">
+          <span>Initial Analyst Note</span>
+          <textarea id="new-inc-note" rows="3" placeholder="Summary of observed indicators and immediate triage steps..."></textarea>
+        </label>
+        <div class="soc-modal-actions">
+          <button type="button" class="terminal-btn" onclick="closeNewIncidentModal()">Cancel</button>
+          <button type="submit" class="btn-soc-primary">Create Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Toast Feedback -->
+  <div id="soc-toast" class="soc-toast" role="status" aria-live="polite"></div>
+
+  <div class="meander-ribbon soc"></div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>&copy; 2026 Alexandru Iosif Mocanu (Sonelu) &bull; Mocanu Security &amp; Dev. Distributed under the MIT License.</div>
+        <div>Athena Mini-SIEM &bull; Unified WAL SQLite Telemetry</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/soc.js?v=20270102a"></script>
+</body>
+</html>

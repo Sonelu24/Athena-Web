@@ -554,6 +554,11 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             self.serve_template("blue.html")
             return
 
+        # 🛡️ Route: Blue Command SOC Mini-SIEM Console (/soc)
+        if path == "/soc":
+            self.serve_template("soc.html")
+            return
+
         # 🦉 Route: Hidden Easter Egg Credits (/secret)
         if path == "/secret":
             self.serve_template("secret.html")
@@ -566,6 +571,7 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
                 "Allow: /\n"
                 "Allow: /red\n"
                 "Allow: /blue\n"
+                "Allow: /soc\n"
                 "# Curious operators who enumerate find the truth:\n"
                 "Disallow: /secret\n"
             ).encode("utf-8")
@@ -886,6 +892,7 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         # ⏹️ REST API: Cancel Active Job
         if path.startswith("/api/job/") and path.endswith("/cancel"):
+            self._drain_request_body()
             job_id = path.removeprefix("/api/job/")[: -len("/cancel")].strip("/")
             proc_to_kill: subprocess.Popen | None = None
             response_payload: dict | None = None
@@ -984,6 +991,7 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             return
 
         if path.startswith("/api/audit/") and path.endswith("/cancel"):
+            self._drain_request_body()
             audit_id = path.removeprefix("/api/audit/")[: -len("/cancel")].strip("/")
             with AUDITS_LOCK:
                 cur = AUDITS.get(audit_id)
@@ -1207,6 +1215,16 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 
+    def _drain_request_body(self, max_bytes: int = 65_536) -> None:
+        """Consumes any small request body on empty-body POST routes so Windows TCP avoids RST (WinError 10053)."""
+        raw_len = self.headers.get("Content-Length")
+        length = int(raw_len) if raw_len and raw_len.isdigit() else 0
+        if 0 < length <= max_bytes:
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
+
     def _read_json_body(self, max_bytes: int = 500_000, allow_empty: bool = False) -> dict | None:
         raw_len = self.headers.get("Content-Length")
         length = int(raw_len) if raw_len and raw_len.isdigit() else 0
@@ -1382,6 +1400,7 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/soc/correlate":
+            self._drain_request_body()
             corr = siem_engine.run_correlation(store, workspace_id=ws)
             if corr["incidents_created"] or corr["incidents_updated"]:
                 get_watcher_manager().publish("incident_update", {
@@ -1393,6 +1412,7 @@ class AthenaHTTPRequestHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/soc/demo-scenario":
+            self._drain_request_body()
             res = siem_engine.load_demo_scenario(store, workspace_id=ws)
             get_watcher_manager().publish("incident_update", {
                 "action": "demo_loaded",

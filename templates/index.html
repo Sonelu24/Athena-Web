@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Athena | Hub</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261229e">
+  <link rel="stylesheet" href="/static/style.css?v=20270102a">
   <script>
     (function () {
       try {
@@ -125,6 +125,10 @@
           <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Defensive</span>
         </a>
+        <a href="/soc" class="nav-link-btn btn-soc">
+          <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>SOC Mini-SIEM</span>
+        </a>
       </div>
     </div>
   </header>
@@ -185,6 +189,28 @@
         </div>
       </div>
     </section>
+
+    <!-- Live SOC Mini-SIEM Telemetry Banner -->
+    <a href="/soc" class="hub-soc-banner" id="hub-soc-banner">
+      <div class="hub-soc-left">
+        <div class="hub-soc-icon">
+          <svg class="svg-ico" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <div>
+          <div class="hub-soc-eyebrow">Blue Command &bull; Mini-SIEM &amp; Case Management</div>
+          <div class="hub-soc-title">Correlated Incidents, IOC Pivot Graph &amp; Live Watchers</div>
+        </div>
+      </div>
+      <div class="hub-soc-right">
+        <span class="hub-soc-stat tabular">Open Incidents: <strong id="hub-soc-open">0</strong></span>
+        <span class="hub-soc-stat tabular">Indexed IOCs: <strong id="hub-soc-iocs">0</strong></span>
+        <span class="hub-soc-stat tabular">Alerts: <strong id="hub-soc-findings">0</strong></span>
+        <span class="hub-soc-cta">
+          <span>Open /soc</span>
+          <svg class="svg-ico" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </span>
+      </div>
+    </a>
 
     <!-- One-Click Chained Audit Launcher -->
     <section class="audit-launcher-card" id="audit-launcher">
@@ -608,6 +634,12 @@
           const aEl = document.getElementById("metric-total-audits");
           if (jEl && data.total_jobs != null) jEl.textContent = data.total_jobs;
           if (aEl && data.total_audits != null) aEl.textContent = data.total_audits;
+          const oEl = document.getElementById("hub-soc-open");
+          const iEl = document.getElementById("hub-soc-iocs");
+          const fEl = document.getElementById("hub-soc-findings");
+          if (oEl && data.open_incidents != null) oEl.textContent = data.open_incidents;
+          if (iEl && data.total_iocs != null) iEl.textContent = data.total_iocs;
+          if (fEl && data.total_findings != null) fEl.textContent = data.total_findings;
         }
       } catch (e) {
         document.getElementById("server-status-label").textContent = "Connecting...";
