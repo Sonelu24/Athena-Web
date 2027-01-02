@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Phase 2 Automated Test Suite for Athena-Web v3.0 Mini-SIEM REST API & Watchers:
 - POST /api/soc/demo-scenario (idempotent 6-sensor breach simulation)

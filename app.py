@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Athena-Web v3.0 - Localhost Full-Stack SOC, Mini-SIEM & Recon Security Platform
 Runs locally on http://127.0.0.1:8080 with zero external dependencies (pure Python standard library).

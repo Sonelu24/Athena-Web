@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Athena v3.0 - Unified Persistent SQLite Storage, Mini-SIEM Tables & Telemetry Extractor
 Shared across Athena-Web and Athena-CLI (WAL mode, zero external dependencies).

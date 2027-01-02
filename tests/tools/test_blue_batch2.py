@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """Deep unit & adversarial tests for Blue Team Batch 2: ioc, php2shell-detect, live-ir, sig-scan, weblog (55 tests)."""
 
 import gzip

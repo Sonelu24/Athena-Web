@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Phase 1 Automated Test Suite for Athena v3.0 Mini-SIEM Core (Athena-Web):
 - Backward-compatible v2.2 -> v3.0 SQLite migration (zero data loss)

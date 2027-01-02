@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 YARA-Style Web Shell & Malware Signature Engine v2.0 (Blue Team - Threat Hunting & Malware Detection)
 

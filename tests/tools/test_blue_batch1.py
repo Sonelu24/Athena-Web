@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """Deep unit & adversarial tests for Blue Team Batch 1: ssh, fim, phish, pcap, triage (55 tests)."""
 
 import email.message

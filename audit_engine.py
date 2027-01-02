@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Athena v3.0 - Chained Audit Orchestrator & Executive HTML/Markdown/JSON Report Engine
 Shared module used by both Athena-CLI and Athena-Web (100% Python standard library).

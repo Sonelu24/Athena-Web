@@ -206,4 +206,4 @@ Scanning, probing, or testing credentials against systems without prior legal au
 - **Author:** Alexandru Iosif Mocanu (Sonelu)  
 - **Website:** [Mocanu Security & Dev](https://mocanusecdev.eu)  
 - **License:** Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.  
-- **Copyright:** &copy; 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+- **Copyright:** &copy; 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.

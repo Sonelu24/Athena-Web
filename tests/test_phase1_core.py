@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Phase 1 Automated Test Suite for Athena-Web v3.0:
 - Thread-safe SQLite HistoryStore & telemetry extractor

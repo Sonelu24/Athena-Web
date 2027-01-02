@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 SSH & Auth Log Analyzer v3.0 (Blue Team - SOC & Intrusion Detection)
 Detects brute-force bursts (sliding time-window analysis), password spraying / username

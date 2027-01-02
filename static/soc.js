@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+// Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 // Athena v3.0 Mini-SIEM Frontend Controller (100% Pure Vanilla JS + Inline SVG)
 
 (function () {

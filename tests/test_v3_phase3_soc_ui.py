@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Phase 3 Automated Test Suite for Athena-Web /soc Mini-SIEM Blue-Command UI:
 - GET /soc returns 200 HTML with Cobalt/Sapphire theme, SVG timeline, MITRE matrix, and 4 rail tabs

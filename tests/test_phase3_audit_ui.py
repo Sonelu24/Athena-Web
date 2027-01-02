@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
+# Copyright (c) 2027 Alexandru Iosif Mocanu (Sonelu). All rights reserved.
 """
 Phase 3 Automated Integration Tests for Athena-Web v3.0:
 - Hub audit launcher UI, live metrics, and Wing console SSE/Stop/History/Diff hooks
